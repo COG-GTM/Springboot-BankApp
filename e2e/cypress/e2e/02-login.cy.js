@@ -49,6 +49,13 @@ describe("Login", () => {
     cy.location("pathname").should("eq", "/dashboard");
   });
 
+  it("ignores a GET to /logout and keeps the session", () => {
+    cy.login(user, password);
+    cy.request({ method: "GET", url: "/logout", failOnStatusCode: false, followRedirect: false });
+    cy.visit("/dashboard");
+    cy.location("pathname").should("eq", "/dashboard");
+  });
+
   it("redirects anonymous visitors from the dashboard to the login page", () => {
     cy.visit("/dashboard");
     cy.location("pathname").should("eq", "/login");
