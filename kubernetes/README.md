@@ -128,12 +128,12 @@ argocd app create bankapp \
 ```
 
 ### **Prepare the MySQL Node**
-MySQL runs as UID 10001 and `fsGroup` does not change hostPath ownership, so before the first sync pick one worker for the data, label it (`mysql-pv` only binds on that node, so MySQL always returns to its data) and run this once on it. If MySQL already ran on this cluster, pick the worker that already holds `/mnt/data/mysql` (`kubectl get pod -l app=mysql -n bankapp-namespace -o wide` shows it); labelling any other worker starts MySQL on an empty data directory:
+MySQL runs as UID 10001 and `fsGroup` does not change hostPath ownership, so before the first sync pick one worker for the data, label it (`mysql-pv` only binds on that node, so MySQL always returns to its data) and run this once on it. If MySQL already ran on this cluster, first check that `kubectl get pvc mysql-pvc -n bankapp-namespace` shows `mysql-pv` as its volume (a dynamically provisioned volume doesn't need these steps), then pick the worker that already holds `/mnt/data/mysql` (`kubectl get pod -l app=mysql -n bankapp-namespace -o wide` shows it); labelling any other worker starts MySQL on an empty data directory:
 ```bash
 kubectl label node <node-name> bankapp/mysql-data=true
 sudo mkdir -p /mnt/data/mysql/mysql-data && sudo chown -R 10001:10001 /mnt/data/mysql
 ```
-For an existing volume created by the old root-run MySQL, the same `chown` migrates its files.
+For an existing volume created by the old MySQL image, the same `chown` migrates its files. Stop MySQL first (`kubectl scale deployment mysql -n bankapp-namespace --replicas=0`) so the running pod doesn't lose access to its files mid-write; the sync scales it back up.
 
 ### **Sync the Application**
 ```bash
