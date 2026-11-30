@@ -314,6 +314,9 @@ chmod 777 /var/run/docker.sock
 ```
 ![image](https://github.com/user-attachments/assets/e231c62a-7adb-4335-b67e-480758713dbf)
 
+> [!Important]
+> Before creating the app, label one worker `bankapp/mysql-data=true` and prepare its MySQL data directory as described in [Prepare the MySQL Node](kubernetes/README.md#prepare-the-mysql-node). `mysql-pv` only binds on the labelled node, so MySQL stays Pending without it.
+
 - <b>Now, go to <mark>Applications</mark> and click on <mark>New App</mark></b>
 
 ![image](https://github.com/user-attachments/assets/d5b08e06-6256-4f46-afdc-fc43a9e44562)
