@@ -133,7 +133,7 @@ MySQL runs as UID 10001 and `fsGroup` does not change hostPath ownership, so bef
 kubectl label node <node-name> bankapp/mysql-data=true
 sudo mkdir -p /mnt/data/mysql/mysql-data && sudo chown -R 10001:10001 /mnt/data/mysql
 ```
-For an existing volume created by the old MySQL image, the same `chown` migrates its files. Stop MySQL first (`kubectl scale deployment mysql -n bankapp-namespace --replicas=0`) so the running pod doesn't lose access to its files mid-write; the sync scales it back up.
+For an existing volume created by the old MySQL image, the same `chown` migrates its files. Stop MySQL first and wait for its pod to exit (`kubectl scale deployment mysql -n bankapp-namespace --replicas=0 && kubectl wait --for=delete pod -l app=mysql -n bankapp-namespace --timeout=180s`) so the running pod doesn't lose access to its files mid-write; the sync scales it back up.
 
 ### **Sync the Application**
 ```bash
