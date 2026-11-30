@@ -128,7 +128,7 @@ argocd app create bankapp \
 ```
 
 ### **Prepare the MySQL Node**
-MySQL runs as UID 10001 and `fsGroup` does not change hostPath ownership, so before the first sync pick one worker for the data, label it (`mysql-pv` only binds on that node, so MySQL always returns to its data) and run this once on it:
+MySQL runs as UID 10001 and `fsGroup` does not change hostPath ownership, so before the first sync pick one worker for the data, label it (`mysql-pv` only binds on that node, so MySQL always returns to its data) and run this once on it. If MySQL already ran on this cluster, pick the worker that already holds `/mnt/data/mysql` (`kubectl get pod -l app=mysql -n bankapp-namespace -o wide` shows it); labelling any other worker starts MySQL on an empty data directory:
 ```bash
 kubectl label node <node-name> bankapp/mysql-data=true
 sudo mkdir -p /mnt/data/mysql/mysql-data && sudo chown -R 10001:10001 /mnt/data/mysql
