@@ -1,0 +1,47 @@
+name: OWASP dependency check
+description: Replaces vars/owasp_dependency.groovy (dependencyCheck --scan ./ + dependencyCheckPublisher). Runs the OWASP Dependency-Check Maven plugin and uploads the reports. Requires Java/Maven on the runner.
+inputs:
+  nvd-api-key:
+    description: Optional NVD API key (strongly recommended; without it the NVD download is very slow).
+    default: ""
+  fail-on-cvss:
+    description: CVSS score that fails the build (11 = never fail, matching the Jenkins publisher default).
+    default: "11"
+  plugin-version:
+    description: org.owasp:dependency-check-maven version.
+    default: 12.1.0
+  artifact-name:
+    description: Name of the uploaded report artifact.
+    default: dependency-check-report
+runs:
+  using: composite
+  steps:
+    - name: Cache Dependency-Check data
+      uses: actions/cache@v4
+      with:
+        path: ~/.m2/repository/org/owasp/dependency-check-data
+        key: dependency-check-data-${{ runner.os }}-${{ github.run_id }}
+        restore-keys: dependency-check-data-${{ runner.os }}-
+
+    - name: Run Dependency-Check
+      shell: bash
+      env:
+        NVD_API_KEY: ${{ inputs.nvd-api-key }}
+        FAIL_ON_CVSS: ${{ inputs.fail-on-cvss }}
+        PLUGIN_VERSION: ${{ inputs.plugin-version }}
+      run: |
+        set -euo pipefail
+        args=(-B "org.owasp:dependency-check-maven:${PLUGIN_VERSION}:check"
+              -Dformats=HTML,XML -DfailBuildOnCVSS="$FAIL_ON_CVSS")
+        if [ -n "$NVD_API_KEY" ]; then args+=(-DnvdApiKey="$NVD_API_KEY"); fi
+        ./mvnw "${args[@]}"
+
+    - name: Publish Dependency-Check report
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: |
+          target/dependency-check-report.html
+          target/dependency-check-report.xml
+        if-no-files-found: ignore
