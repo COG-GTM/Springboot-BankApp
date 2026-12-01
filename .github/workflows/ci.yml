@@ -103,12 +103,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-      SONAR_HOST_URL: ${{ secrets.SONAR_HOST_URL }}
+      # Like Jenkins, only DevOps is analysed: Community Edition has no PR analysis,
+      # so a PR scan under the same project key would replace the main-branch result.
+      SONAR_TOKEN: ${{ github.event_name != 'pull_request' && secrets.SONAR_TOKEN || '' }}
+      SONAR_HOST_URL: ${{ github.event_name != 'pull_request' && secrets.SONAR_HOST_URL || '' }}
     steps:
       - name: Check SonarQube configuration
         if: env.SONAR_TOKEN == '' || env.SONAR_HOST_URL == ''
-        run: echo "::warning::SONAR_TOKEN / SONAR_HOST_URL not configured; skipping SonarQube analysis."
+        run: echo "::warning::Pull request, or SONAR_TOKEN / SONAR_HOST_URL not configured; skipping SonarQube analysis."
 
       - name: Code checkout
         if: env.SONAR_TOKEN != '' && env.SONAR_HOST_URL != ''

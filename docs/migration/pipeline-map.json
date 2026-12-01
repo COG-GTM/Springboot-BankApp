@@ -52,7 +52,7 @@
           "ghaStep": "SonarQube code analysis and quality gate",
           "uses": "./.github/actions/sonarqube",
           "status": "migrated",
-          "notes": "SonarSource/sonarqube-scan-action, projectName/projectKey bankapp, adds sonar.java.binaries=target/classes. Skipped with a warning when SONAR_TOKEN/SONAR_HOST_URL are unset."
+          "notes": "SonarSource/sonarqube-scan-action, projectName/projectKey bankapp, adds sonar.java.binaries=target/classes. Skipped with a warning when SONAR_TOKEN/SONAR_HOST_URL are unset. Skipped on pull_request (Community Edition has no PR analysis; Jenkins only analysed DevOps)."
         },
         {
           "jenkinsStage": "SonarQube: Code Quality Gates",
