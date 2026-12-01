@@ -157,7 +157,8 @@
       "step": "code_checkout",
       "file": "vars/code_checkout.groovy",
       "usedBy": [
-        "Jenkinsfile"
+        "Jenkinsfile",
+        "GitOps/Jenkinsfile"
       ],
       "replacement": "actions/checkout@v4",
       "duplicateOf": null
