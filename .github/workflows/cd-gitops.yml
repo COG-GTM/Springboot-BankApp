@@ -1,0 +1,113 @@
+name: CD - GitOps manifest update
+
+# GitHub Actions port of the Jenkins "BankApp-CD" job (GitOps/Jenkinsfile).
+# Bumps the bankapp image tag in the Kubernetes manifest and pushes the commit
+# so ArgoCD can sync it. The Jenkinsfile is kept so both can run side by side.
+
+on:
+  workflow_dispatch:
+    inputs:
+      docker_tag:
+        description: Docker tag of the image built by the CI job (e.g. v3)
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cd-gitops-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  MANIFEST: kubernetes/bankapp-deployment.yml
+  IMAGE_REPO: trainwithshubham/bankapp-eks
+
+jobs:
+  update-manifest:
+    name: Update image tag in Kubernetes manifest
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify Docker image tag
+        env:
+          DOCKER_TAG: ${{ inputs.docker_tag }}
+        run: |
+          echo "Docker tag received: ${DOCKER_TAG}"
+          if [[ ! "${DOCKER_TAG}" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]]; then
+            echo "::error::'${DOCKER_TAG}' is not a valid Docker tag"
+            exit 1
+          fi
+
+      - name: Update Kubernetes manifest
+        id: manifest
+        env:
+          DOCKER_TAG: ${{ inputs.docker_tag }}
+        run: |
+          old_image=$(grep -oE "${IMAGE_REPO}:[^[:space:]]+" "${MANIFEST}" | head -n1)
+          if [ -z "${old_image}" ]; then
+            echo "::error::No ${IMAGE_REPO} image found in ${MANIFEST}"
+            exit 1
+          fi
+          new_image="${IMAGE_REPO}:${DOCKER_TAG}"
+          sed -i -E "s|${IMAGE_REPO}:[^[:space:]]+|${new_image}|g" "${MANIFEST}"
+          git --no-pager diff --color=always -- "${MANIFEST}"
+          if git diff --quiet -- "${MANIFEST}"; then
+            echo "::notice::${MANIFEST} already uses ${new_image}; nothing to commit"
+            changed=false
+          else
+            changed=true
+          fi
+          {
+            echo "old_image=${old_image}"
+            echo "new_image=${new_image}"
+            echo "changed=${changed}"
+          } >> "${GITHUB_OUTPUT}"
+
+      - name: Commit and push manifest update
+        id: push
+        if: steps.manifest.outputs.changed == 'true'
+        env:
+          DOCKER_TAG: ${{ inputs.docker_tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "${MANIFEST}"
+          git commit -m "Updated K8s Deployment Docker Image Version to ${DOCKER_TAG}"
+          echo "sha=$(git rev-parse HEAD)" >> "${GITHUB_OUTPUT}"
+          if [ "${ACT:-}" = "true" ]; then
+            echo "Running under act: skipping git push (dry run)"
+            echo "pushed=dry-run" >> "${GITHUB_OUTPUT}"
+          else
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+            echo "pushed=true" >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: Job summary
+        if: always()
+        env:
+          DOCKER_TAG: ${{ inputs.docker_tag }}
+          OLD_IMAGE: ${{ steps.manifest.outputs.old_image }}
+          NEW_IMAGE: ${{ steps.manifest.outputs.new_image }}
+          COMMIT_SHA: ${{ steps.push.outputs.sha }}
+          PUSHED: ${{ steps.push.outputs.pushed }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          {
+            echo "## BankApp CD - GitOps manifest update"
+            echo
+            echo "| Field | Value |"
+            echo "| --- | --- |"
+            echo "| Status | ${JOB_STATUS} |"
+            echo "| Docker tag | \`${DOCKER_TAG}\` |"
+            echo "| Old image | \`${OLD_IMAGE:-n/a}\` |"
+            echo "| New image | \`${NEW_IMAGE:-n/a}\` |"
+            echo "| Commit SHA | \`${COMMIT_SHA:-none}\` |"
+            echo "| Pushed | ${PUSHED:-no} |"
+            echo "| Manifest | \`${MANIFEST}\` |"
+            echo "| Run | ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID} |"
+          } | tee -a "${GITHUB_STEP_SUMMARY}"
