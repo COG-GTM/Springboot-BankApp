@@ -14,8 +14,11 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import jakarta.servlet.ServletException;
+
 import java.math.BigDecimal;
 
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
@@ -54,7 +57,7 @@ class BankControllerTest {
         account.setUsername("alice");
         account.setBalance(new BigDecimal("100.00"));
         when(accountService.findAccountByUsername("alice")).thenReturn(account);
-        doThrow(new RuntimeException("Amount must be greater than zero"))
+        doThrow(new IllegalArgumentException("Amount must be greater than zero"))
                 .when(accountService).deposit(eq(account), any(BigDecimal.class));
 
         mockMvc.perform(post("/deposit").param("amount", "-50"))
@@ -62,5 +65,18 @@ class BankControllerTest {
                 .andExpect(view().name("dashboard"))
                 .andExpect(model().attribute("error", "Amount must be greater than zero"))
                 .andExpect(model().attribute("account", account));
+    }
+
+    @Test
+    void depositPersistenceFailureIsNotShownAsValidationError() {
+        Account account = new Account();
+        account.setUsername("alice");
+        account.setBalance(new BigDecimal("100.00"));
+        when(accountService.findAccountByUsername("alice")).thenReturn(account);
+        doThrow(new RuntimeException("could not execute statement; column 'balance'"))
+                .when(accountService).deposit(eq(account), any(BigDecimal.class));
+
+        assertThrows(ServletException.class,
+                () -> mockMvc.perform(post("/deposit").param("amount", "50")));
     }
 }
