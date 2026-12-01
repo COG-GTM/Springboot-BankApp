@@ -25,8 +25,9 @@ permissions:
   contents: read
 
 concurrency:
-  # Manual releases get their own group so a newer run cannot evict a queued DOCKER_TAG.
-  group: ci-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && format('-{0}', github.run_id) || '' }}
+  # Only PR runs share a group (newer pushes cancel older ones). Push and manual runs each
+  # get their own, so a newer run cannot evict a queued release, as Jenkins built every push.
+  group: ci-${{ github.ref }}${{ github.event_name != 'pull_request' && format('-{0}', github.run_id) || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
