@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-01T11:09:28Z",
+  "generatedAt": "2026-12-01T11:18:20Z",
   "source": "jenkins",
   "target": "github-actions",
   "pipelines": [
@@ -139,7 +139,7 @@
       "parity": {
         "jenkins": "not_run",
         "gha": "success",
-        "notes": "Local run 2026-12-01 with nektos/act 0.2.99 (-P ubuntu-latest=catthehacker/ubuntu:act-latest, --artifact-server-path). build job: success (./mvnw -B -ntp clean verify, 1 test, 0 failures, H2 test profile; surefire-reports artifact uploaded). security job: success (Trivy fs, exit-code 0; 1 HIGH: CVE-2023-22102 in mysql-connector-java 8.0.33). sonarqube job: ran its skip path only (no SONAR_TOKEN/SONAR_HOST_URL locally) - analysis and quality gate not exercised. docker-build job: failure - buildx and the type=gha cache worked, but the Dockerfile's 'mvn clean install' got HTTP 429 from Maven Central (VM rate-limited; the build job also needed -v ~/.m2:/root/.m2 to avoid it). Not run: dependency-check (no NVD_API_KEY), e2e via workflow_call, docker-push (no Docker Hub secrets), post-success/CD dispatch (needs GitHub API). Jenkins not run."
+        "notes": "Local run 2026-12-01 with nektos/act 0.2.99 (-P ubuntu-latest=catthehacker/ubuntu:act-latest, --artifact-server-path). build job: success (./mvnw -B -ntp clean verify, 1 test, 0 failures, H2 test profile; surefire-reports artifact uploaded). security job: success (Trivy fs, exit-code 0; 1 HIGH: CVE-2023-22102 in mysql-connector-java 8.0.33). sonarqube job: ran its skip path only (no SONAR_TOKEN/SONAR_HOST_URL locally) - analysis and quality gate not exercised. docker-build job: failure - buildx and the type=gha cache worked, but the Dockerfile's 'mvn clean install' got HTTP 429 from Maven Central (VM rate-limited; the build job also needed -v ~/.m2:/root/.m2 to avoid it). Not run: dependency-check (no NVD_API_KEY), e2e via workflow_call, docker-push (no Docker Hub secrets), post-success/CD dispatch (needs GitHub API). Jenkins not run. Parent integration re-check 2026-12-01: ./mvnw -B clean verify passed (1 test, 0 failures); Docker image built from the Dockerfile with a Maven Central mirror injected locally (VM still rate-limited, HTTP 429), then the e2e.yml steps (npm ci, stack:up, stack:seed, cy:run, stack:down) passed against that image: 5 specs, 13 tests, 0 failures. Still not run: dependency-check, sonarqube analysis/quality gate, docker-push, post-success/CD dispatch, and e2e.yml via workflow_call on a real runner."
       }
     },
     {

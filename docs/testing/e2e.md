@@ -2,8 +2,8 @@
 
 The `e2e/` folder holds a Cypress smoke suite that drives the real application
 in a browser against the real MySQL database. It runs in GitHub Actions
-(`.github/workflows/e2e.yml`) on every pull request and on pushes to `DevOps`,
-and as the `E2E: Cypress smoke suite` stage of the `Jenkinsfile`.
+(`.github/workflows/e2e.yml`, called by `.github/workflows/ci.yml` via
+`workflow_call`) on every pull request and on pushes to `DevOps`, and as the `E2E: Cypress smoke suite` stage of the `Jenkinsfile`.
 
 ## What is covered
 
@@ -124,7 +124,10 @@ image from the working tree. If the app comes up but the specs fail with
 
 ## CI
 
-**GitHub Actions** (`.github/workflows/e2e.yml`) installs Node 20, restores the
+**GitHub Actions** (`.github/workflows/e2e.yml`) is a reusable workflow: the
+`e2e` job of `.github/workflows/ci.yml` calls it after the Docker build, and the
+Docker Hub push waits for it. It can also be started on its own with
+`workflow_dispatch`. It installs Node 20, restores the
 npm and Cypress-binary caches, then runs the same four npm scripts as above.
 On failure it uploads `cypress-failure-artifacts` (screenshots, videos and
 `docker compose logs`); on success it uploads `cypress-videos`. Download them

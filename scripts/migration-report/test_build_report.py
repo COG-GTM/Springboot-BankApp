@@ -14,12 +14,12 @@ sys.path.insert(0, str(HERE))
 
 import build_report as br  # noqa: E402
 
-FIXTURE = HERE / "fixtures" / "pipeline-map.mock.json"
 REPO_ROOT = HERE.parents[1]
+PIPELINE_MAP = REPO_ROOT / "docs" / "migration" / "pipeline-map.json"
 
 
-def load_fixture():
-    with open(FIXTURE, encoding="utf-8") as fh:
+def load_map():
+    with open(PIPELINE_MAP, encoding="utf-8") as fh:
         return json.load(fh)
 
 
@@ -29,18 +29,19 @@ def jenkins_stages(path):
     return re.findall(r"""stage\s*\(\s*["']([^"']+)["']""", (REPO_ROOT / path).read_text())
 
 
-class FixtureTest(unittest.TestCase):
+class PipelineMapTest(unittest.TestCase):
     def setUp(self):
-        self.data = load_fixture()
+        self.data = load_map()
         self.assertEqual(br.validate(self.data), [])
 
-    def test_fixture_covers_every_jenkins_stage_in_order(self):
+    def test_map_covers_every_jenkins_stage_in_order(self):
         ci, cd = self.data["pipelines"]
         self.assertEqual([s["jenkinsStage"] for s in ci["stages"]],
                          jenkins_stages("Jenkinsfile") + ["Post: Archive *.xml", "Post: Trigger BankApp-CD"])
-        self.assertEqual([s["jenkinsStage"] for s in cd["stages"]], jenkins_stages("GitOps/Jenkinsfile"))
+        self.assertEqual([s["jenkinsStage"] for s in cd["stages"]],
+                         jenkins_stages("GitOps/Jenkinsfile") + ["Post: Email notification"])
 
-    def test_fixture_has_one_entry_per_vars_file(self):
+    def test_map_has_one_entry_per_vars_file(self):
         files = sorted("vars/" + p.name for p in (REPO_ROOT / "vars").glob("*.groovy"))
         self.assertEqual(len(files), 14)
         self.assertEqual(sorted(e["file"] for e in self.data["sharedLibrary"]), files)
@@ -48,37 +49,38 @@ class FixtureTest(unittest.TestCase):
 
 class SummaryTest(unittest.TestCase):
     def test_counts(self):
-        sm = br.summarize(load_fixture())
+        sm = br.summarize(load_map())
         self.assertEqual(sm["pipelines"], 2)
         self.assertEqual(sm["pipeline_status"]["pending"], 1)
-        self.assertEqual(sm["stages_total"], 16)
+        self.assertEqual(sm["stages_total"], 17)
         self.assertEqual(sm["stages_migrated"], 10)
-        self.assertEqual(sm["stage_status"]["manual"], 6)
+        self.assertEqual(sm["stage_status"]["manual"], 7)
         self.assertEqual(sm["lib_files"], 14)
         self.assertEqual(sm["lib_duplicates"], 4)
         self.assertEqual(sm["lib_canonical"], 10)
         self.assertEqual(sm["lib_replacements"], 9)
-        self.assertEqual(sm["credentials"], 3)
-        self.assertEqual(sm["credential_mechanism"]["secret"], 2)
+        self.assertEqual(sm["credentials"], 5)
+        self.assertEqual(sm["credential_mechanism"]["secret"], 4)
+        self.assertEqual(sm["credential_mechanism"]["github-token"], 1)
 
     def test_tiles_render_counts(self):
-        html = br.render(load_fixture())
+        html = br.render(load_map())
         self.assertIn('id="tile-stages"', html)
-        self.assertRegex(html, r'id="tile-stages".*?tile-value">10 / 16<')
+        self.assertRegex(html, r'id="tile-stages".*?tile-value">10 / 17<')
         self.assertRegex(html, r'id="tile-shared-lib".*?tile-value">14 &rarr; 9<')
-        self.assertRegex(html, r'id="tile-credentials".*?tile-value">3<')
+        self.assertRegex(html, r'id="tile-credentials".*?tile-value">5<')
 
 
 class RenderTest(unittest.TestCase):
     def setUp(self):
-        self.data = load_fixture()
+        self.data = load_map()
         self.html = br.render(self.data)
 
     def test_every_stage_appears(self):
         for p in self.data["pipelines"]:
             for s in p["stages"]:
                 self.assertIn('<td class="jstage">%s</td>' % br.h(s["jenkinsStage"]), self.html)
-        self.assertEqual(self.html.count('class="stage-row"'), 16)
+        self.assertEqual(self.html.count('class="stage-row"'), 17)
 
     def test_every_vars_file_appears(self):
         for e in self.data["sharedLibrary"]:
@@ -137,7 +139,7 @@ class RenderTest(unittest.TestCase):
 
 class ValidationTest(unittest.TestCase):
     def assertInvalid(self, mutate, pattern):
-        data = load_fixture()
+        data = load_map()
         mutate(data)
         with self.assertRaisesRegex(br.ValidationError, pattern):
             br.validate(data)
@@ -170,7 +172,7 @@ class ValidationTest(unittest.TestCase):
         self.assertInvalid(lambda d: d["sharedLibrary"][1].update(duplicateOf="nope"), r"'nope' is not a step")
 
     def test_unknown_field_warns(self):
-        data = load_fixture()
+        data = load_map()
         data["pipelines"][0]["extra"] = 1
         self.assertEqual(br.validate(data), ["$.pipelines[0]: unknown field 'extra' ignored"])
 
@@ -185,15 +187,15 @@ class CliTest(unittest.TestCase):
     def test_writes_report(self):
         with tempfile.TemporaryDirectory() as tmp:
             target = os.path.join(tmp, "sub", "index.html")
-            code, out, _ = self.run_cli("--input", str(FIXTURE), "--output", target)
+            code, out, _ = self.run_cli("--input", str(PIPELINE_MAP), "--output", target)
             self.assertEqual(code, 0)
-            self.assertIn("10/16 stages migrated", out)
+            self.assertIn("10/17 stages migrated", out)
             self.assertTrue(Path(target).read_text().startswith("<!DOCTYPE html>"))
 
     def test_invalid_input_fails_without_writing(self):
         with tempfile.TemporaryDirectory() as tmp:
             bad = os.path.join(tmp, "bad.json")
-            data = load_fixture()
+            data = load_map()
             data["pipelines"][0]["status"] = "done"
             Path(bad).write_text(json.dumps(data))
             target = os.path.join(tmp, "index.html")
