@@ -182,6 +182,10 @@ class ContractCoverageTest(unittest.TestCase):
         self.assertIn('data-pipeline-id="bankapp-ci"', html)
         self.assertEqual(html.count('class="stage-row"'), sum(len(p["stages"]) for p in self.data["pipelines"]))
 
+    def test_committed_report_is_current(self):
+        self.assertEqual(br.DEFAULT_OUTPUT.read_text(encoding="utf-8"), br.build_html(self.data),
+                         "docs/migration/index.html is stale; rerun build_report.py")
+
 
 if __name__ == "__main__":
     unittest.main()
