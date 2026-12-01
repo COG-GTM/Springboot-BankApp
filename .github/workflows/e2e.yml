@@ -81,4 +81,5 @@ jobs:
 
       - name: Tear down stack
         if: always()
+        continue-on-error: true # Jenkins: npm run stack:down || true
         run: npm run stack:down
