@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       docker_tag:
-        description: Docker image tag to build and push (Jenkins DOCKER_TAG). Defaults to the commit SHA.
+        description: Docker image tag to build and push (Jenkins DOCKER_TAG). Defaults to the commit SHA. Images are only pushed when run on DevOps.
         required: false
         default: ""
         type: string
