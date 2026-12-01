@@ -59,6 +59,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
+          overwrite: true # job re-runs re-upload under the same name
           name: surefire-reports
           path: target/surefire-reports
           if-no-files-found: ignore
@@ -205,6 +206,7 @@ jobs:
       - name: Archive *.xml
         uses: actions/upload-artifact@v4
         with:
+          overwrite: true # job re-runs re-upload under the same name
           name: ci-xml-reports
           path: "*.xml"
 
