@@ -139,7 +139,7 @@
       "parity": {
         "jenkins": "not_run",
         "gha": "success",
-        "notes": "gha = the pull_request run of ci.yml on GitHub-hosted runners (PR #419, 2026-12-01): build (./mvnw verify, 1 test), security (Trivy fs; 1 HIGH: CVE-2023-22102 in mysql-connector-java 8.0.33), docker-build and e2e (Cypress smoke suite via workflow_call) passed; sonarqube ran its skip path only (no SONAR_TOKEN/SONAR_HOST_URL), so analysis and the quality gate are not exercised; dependency-check could not build its NVD database without NVD_API_KEY (HTTP 429) and is advisory until the secret is set. Release path not exercised: docker-push and post-success/CD dispatch are skipped on pull_request by design and need Docker Hub secrets plus a push to DevOps. Locally: actionlint clean; Docker image + Cypress E2E 5 specs / 13 tests passed. Jenkins not run."
+        "notes": "gha = the pull_request run of ci.yml on GitHub-hosted runners (PR #419, 2026-12-01): build (./mvnw verify, 1 test), security (Trivy fs; 1 HIGH: CVE-2023-22102 in mysql-connector-java 8.0.33), docker-build and e2e (Cypress smoke suite via workflow_call) passed; sonarqube ran its skip path only (no SONAR_TOKEN/SONAR_HOST_URL), so analysis and the quality gate are not exercised; dependency-check could not build its NVD database without NVD_API_KEY (HTTP 429) and is advisory until the secret is set. post-success archived *.xml. Release path not exercised: docker-push and the CD dispatch are skipped on pull_request by design and need Docker Hub secrets plus a push to DevOps. Locally: actionlint clean; Docker image + Cypress E2E 5 specs / 13 tests passed. Jenkins not run."
       }
     },
     {
