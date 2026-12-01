@@ -19,4 +19,4 @@ runs:
       shell: bash
       env:
         IMAGE: ${{ inputs.dockerhub-user }}/${{ inputs.project-name }}:${{ inputs.image-tag }}
-      run: docker rmi "$IMAGE" || echo "::notice::Image $IMAGE not present"
+      run: docker rmi "$IMAGE"
