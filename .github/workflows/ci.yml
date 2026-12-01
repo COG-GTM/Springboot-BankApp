@@ -160,7 +160,8 @@ jobs:
   docker-push:
     name: Docker push to Docker Hub
     needs: [docker-build, e2e, dependency-check]
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/DevOps')
+    # Jenkins only ever released DevOps; manual dispatch from any other ref builds and tests but never publishes.
+    if: github.ref == 'refs/heads/DevOps' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:

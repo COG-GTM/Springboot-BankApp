@@ -88,7 +88,7 @@
           "ghaStep": "Docker push",
           "uses": "./.github/actions/docker-push",
           "status": "migrated",
-          "notes": "docker/login-action + docker/build-push-action push from the shared layer cache. Runs only on push to DevOps or workflow_dispatch, after E2E and dependency check pass."
+          "notes": "docker/login-action + docker/build-push-action push from the shared layer cache. Runs only for refs/heads/DevOps (push or workflow_dispatch), after E2E and dependency check pass."
         },
         {
           "jenkinsStage": "Post: Archive *.xml",
