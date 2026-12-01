@@ -61,7 +61,7 @@
           "ghaStep": "SonarQube code analysis and quality gate",
           "uses": "./.github/actions/sonarqube",
           "status": "migrated",
-          "notes": "SonarSource/sonarqube-quality-gate-action, 60 s timeout. A FAILED verdict is non-blocking like abortPipeline: false; no verdict within the timeout fails the job, like the Jenkins timeout()."
+          "notes": "SonarSource/sonarqube-quality-gate-action, 60 s timeout, non-blocking like abortPipeline: false. Gap vs Jenkins: the action reports a timeout as FAILED, so a missing verdict is also non-blocking, whereas the Jenkins timeout() aborted; set abort-on-quality-gate-failure to block on both."
         },
         {
           "jenkinsStage": "Docker: Build Images",
@@ -88,7 +88,7 @@
           "ghaStep": "Docker push",
           "uses": "./.github/actions/docker-push",
           "status": "migrated",
-          "notes": "docker/login-action + docker/build-push-action push from the shared layer cache. Runs only for refs/heads/DevOps (push or workflow_dispatch), after E2E and dependency check pass."
+          "notes": "docker/login-action + docker/build-push-action push from the shared layer cache. Runs only for refs/heads/DevOps (push or workflow_dispatch), after E2E passes and the dependency-check job completes (the scan itself is advisory until NVD_API_KEY is set)."
         },
         {
           "jenkinsStage": "Post: Archive *.xml",
