@@ -154,7 +154,8 @@ jobs:
 
   e2e:
     name: E2E Cypress smoke suite
-    needs: [docker-build]
+    # Builds its own image from the working tree, so it runs alongside the other checks;
+    # docker-push still waits for it, preserving the Jenkins gate.
     uses: ./.github/workflows/e2e.yml
 
   docker-push:
