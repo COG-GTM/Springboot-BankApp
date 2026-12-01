@@ -1,0 +1,65 @@
+name: SonarQube analysis and quality gate
+description: >
+  Replaces vars/sonarqube_analysis.groovy (withSonarQubeEnv + sonar-scanner)
+  and vars/sonarqube_code_quality.groovy (waitForQualityGate,
+  abortPipeline: false, 1 minute timeout).
+inputs:
+  host-url:
+    description: SonarQube server URL (secret SONAR_HOST_URL).
+    required: true
+  token:
+    description: SonarQube token (secret SONAR_TOKEN).
+    required: true
+  project-name:
+    description: sonar.projectName
+    required: true
+  project-key:
+    description: sonar.projectKey
+    required: true
+  extra-args:
+    description: Additional sonar-scanner arguments.
+    default: ""
+  quality-gate-timeout:
+    description: Seconds to wait for the quality gate.
+    default: "60"
+  abort-on-quality-gate-failure:
+    description: Fail the job when the quality gate fails. "false" matches abortPipeline false.
+    default: "false"
+outputs:
+  quality-gate-status:
+    description: PASSED, WARN or FAILED
+    value: ${{ steps.gate.outputs.quality-gate-status }}
+runs:
+  using: composite
+  steps:
+    - name: SonarQube code analysis
+      uses: SonarSource/sonarqube-scan-action@70bad232163b09d998ea0707ee80c0ec80798c16 # v8.5.1
+      env:
+        SONAR_TOKEN: ${{ inputs.token }}
+        SONAR_HOST_URL: ${{ inputs.host-url }}
+      with:
+        args: >
+          -Dsonar.projectName=${{ inputs.project-name }}
+          -Dsonar.projectKey=${{ inputs.project-key }}
+          ${{ inputs.extra-args }}
+    - name: SonarQube quality gate
+      id: gate
+      uses: SonarSource/sonarqube-quality-gate-action@7a5fffe8e523c40e0c740b6bc2712ab503e52efa # v1.2.1
+      continue-on-error: true
+      env:
+        SONAR_TOKEN: ${{ inputs.token }}
+        SONAR_HOST_URL: ${{ inputs.host-url }}
+      with:
+        pollingTimeoutSec: ${{ inputs.quality-gate-timeout }}
+    # Jenkins: timeout(1 min) { waitForQualityGate abortPipeline: false } -- a returned
+    # verdict is advisory, but no verdict within the timeout aborts the pipeline.
+    - name: Enforce quality gate
+      if: >-
+        (inputs.abort-on-quality-gate-failure == 'true' && steps.gate.outcome != 'success') ||
+        !contains(fromJSON('["PASSED","WARN","FAILED"]'), steps.gate.outputs.quality-gate-status)
+      shell: bash
+      env:
+        GATE_STATUS: ${{ steps.gate.outputs.quality-gate-status }}
+      run: |
+        echo "::error::SonarQube quality gate did not pass (status: ${GATE_STATUS:-no verdict within timeout})."
+        exit 1

@@ -1,13 +1,16 @@
 name: E2E - Cypress smoke suite
 
+# Runs as part of CI (.github/workflows/ci.yml calls it via workflow_call) on
+# push to DevOps and on pull requests; workflow_dispatch runs it on its own.
 on:
-  push:
-    branches: [DevOps]
-  pull_request:
+  workflow_call:
   workflow_dispatch:
 
 concurrency:
-  group: e2e-${{ github.ref }}
+  # Under workflow_call each CI run gets its own group (the caller's ci.yml
+  # concurrency decides cancellation), so an overlapping DevOps run cannot cancel
+  # an older run's smoke test and drop its release. Manual runs supersede each other.
+  group: e2e-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && 'manual' || github.run_id }}
   cancel-in-progress: true
 
 jobs:
@@ -51,18 +54,18 @@ jobs:
       - name: Collect container logs
         if: failure()
         run: |
-          mkdir -p logs
-          npm run -s stack:logs > logs/stack.log 2>&1 || true
+          npm run -s stack:logs > stack.log 2>&1 || true
 
       - name: Archive screenshots, videos and logs
         if: failure()
         uses: actions/upload-artifact@v4
         with:
+          overwrite: true # job re-runs re-upload under the same name
           name: cypress-failure-artifacts
           path: |
             e2e/cypress/screenshots
             e2e/cypress/videos
-            e2e/logs
+            e2e/stack.log
           if-no-files-found: ignore
           retention-days: 14
 
@@ -70,6 +73,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
+          overwrite: true # job re-runs re-upload under the same name
           name: cypress-videos
           path: e2e/cypress/videos
           if-no-files-found: ignore
@@ -77,4 +81,5 @@ jobs:
 
       - name: Tear down stack
         if: always()
+        continue-on-error: true # Jenkins: npm run stack:down || true
         run: npm run stack:down

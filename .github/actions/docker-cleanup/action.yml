@@ -1,0 +1,22 @@
+name: Docker cleanup
+description: >
+  Replaces vars/docker_cleanup.groovy (docker rmi <user>/<project>:<tag>).
+  Rarely needed on hosted runners, which are discarded after each job.
+inputs:
+  project-name:
+    description: Image repository name.
+    required: true
+  image-tag:
+    description: Image tag.
+    required: true
+  dockerhub-user:
+    description: Docker Hub namespace.
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Remove image
+      shell: bash
+      env:
+        IMAGE: ${{ inputs.dockerhub-user }}/${{ inputs.project-name }}:${{ inputs.image-tag }}
+      run: docker rmi "$IMAGE"

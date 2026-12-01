@@ -1,0 +1,237 @@
+# GitHub Actions port of the Jenkins CI pipeline (Jenkinsfile + vars/ shared
+# library). Stage-by-stage mapping: docs/migration/pipeline-map.json.
+# Jenkinsfile and vars/ stay in place for side-by-side parity.
+#
+# Jenkins credential  -> GitHub configuration
+#   docker            -> secrets.DOCKERHUB_USERNAME, secrets.DOCKERHUB_TOKEN
+#   Sonar (server)    -> secrets.SONAR_HOST_URL, secrets.SONAR_TOKEN
+#   (NVD feed, new)   -> secrets.NVD_API_KEY (optional)
+#   Docker Hub namespace (Jenkins literal "madhupdevops") -> vars.DOCKERHUB_NAMESPACE
+name: CI
+
+on:
+  push:
+    branches: [DevOps]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      docker_tag:
+        description: Docker image tag to build and push (Jenkins DOCKER_TAG). Defaults to the commit SHA.
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  # Only PR runs share a group (newer pushes cancel older ones). Push and manual runs each
+  # get their own, so a newer run cannot evict a queued release, as Jenkins built every push.
+  group: ci-${{ github.ref }}${{ github.event_name != 'pull_request' && format('-{0}', github.run_id) || '' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PROJECT_NAME: bankapp
+  DOCKER_TAG: ${{ inputs.docker_tag || github.sha }}
+  DOCKERHUB_NAMESPACE: ${{ vars.DOCKERHUB_NAMESPACE || 'madhupdevops' }}
+
+jobs:
+  # Jenkins "Workspace cleanup" (cleanWs) is implicit: every job gets a fresh runner.
+  build:
+    name: Build and unit tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Code checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      # Tests run on the in-memory H2 "test" profile (src/test/resources).
+      - name: Maven verify
+        run: ./mvnw -B -ntp clean verify
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          overwrite: true # job re-runs re-upload under the same name
+          name: surefire-reports
+          path: target/surefire-reports
+          if-no-files-found: ignore
+
+  security:
+    name: Trivy filesystem scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Code checkout
+        uses: actions/checkout@v4
+
+      - name: Trivy filesystem scan
+        uses: ./.github/actions/trivy-scan
+
+  dependency-check:
+    name: OWASP dependency check
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Code checkout
+        uses: actions/checkout@v4
+
+      - name: Restore NVD data
+        uses: actions/cache@v4
+        with:
+          path: ~/.dependency-check-data
+          key: dependency-check-data-${{ github.run_id }}
+          restore-keys: dependency-check-data-
+
+      # Without NVD_API_KEY the NVD API rate-limits the database download (HTTP 429),
+      # so the scan is advisory until the secret is configured.
+      - name: OWASP dependency check
+        continue-on-error: ${{ secrets.NVD_API_KEY == '' }}
+        uses: ./.github/actions/owasp-dependency-check
+        with:
+          nvd-api-key: ${{ secrets.NVD_API_KEY }}
+
+  sonarqube:
+    name: SonarQube analysis and quality gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Like Jenkins, only DevOps is analysed: Community Edition has no branch/PR analysis,
+      # so any other scan under the same project key would replace the DevOps result.
+      SONAR_TOKEN: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/DevOps' && secrets.SONAR_TOKEN || '' }}
+      SONAR_HOST_URL: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/DevOps' && secrets.SONAR_HOST_URL || '' }}
+    steps:
+      - name: Check SonarQube configuration
+        if: env.SONAR_TOKEN == '' || env.SONAR_HOST_URL == ''
+        run: echo "::warning::Not a DevOps run, or SONAR_TOKEN / SONAR_HOST_URL not configured; skipping SonarQube analysis."
+
+      - name: Code checkout
+        if: env.SONAR_TOKEN != '' && env.SONAR_HOST_URL != ''
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        if: env.SONAR_TOKEN != '' && env.SONAR_HOST_URL != ''
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      - name: Compile for analysis
+        if: env.SONAR_TOKEN != '' && env.SONAR_HOST_URL != ''
+        run: ./mvnw -B -ntp clean compile
+
+      - name: SonarQube code analysis and quality gate
+        if: env.SONAR_TOKEN != '' && env.SONAR_HOST_URL != ''
+        uses: ./.github/actions/sonarqube
+        with:
+          host-url: ${{ env.SONAR_HOST_URL }}
+          token: ${{ env.SONAR_TOKEN }}
+          project-name: bankapp
+          project-key: bankapp
+          extra-args: -Dsonar.java.binaries=target/classes
+
+  docker-build:
+    name: Docker build
+    needs: [build, security, sonarqube]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Code checkout
+        uses: actions/checkout@v4
+
+      - name: Docker build
+        uses: ./.github/actions/docker-build
+        with:
+          project-name: ${{ env.PROJECT_NAME }}
+          image-tag: ${{ env.DOCKER_TAG }}
+          dockerhub-user: ${{ env.DOCKERHUB_NAMESPACE }}
+
+  e2e:
+    name: E2E Cypress smoke suite
+    # Builds its own image from the working tree, so it runs alongside the other checks;
+    # docker-push still waits for it, preserving the Jenkins gate.
+    uses: ./.github/workflows/e2e.yml
+
+  docker-push:
+    name: Docker push to Docker Hub
+    needs: [docker-build, e2e, dependency-check]
+    # Jenkins only ever released DevOps; manual dispatch from any other ref builds and tests but never publishes.
+    if: github.ref == 'refs/heads/DevOps' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # Expression comparisons ignore case; git refs don't, so re-check exactly.
+      - name: Verify release ref
+        run: '[ "$GITHUB_REF" = "refs/heads/DevOps" ] || { echo "::error::Refusing to publish from $GITHUB_REF"; exit 1; }'
+
+      - name: Code checkout
+        uses: actions/checkout@v4
+
+      - name: Docker push
+        uses: ./.github/actions/docker-push
+        with:
+          project-name: ${{ env.PROJECT_NAME }}
+          image-tag: ${{ env.DOCKER_TAG }}
+          dockerhub-user: ${{ env.DOCKERHUB_NAMESPACE }}
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+  # Jenkins post { success { archiveArtifacts '*.xml'; build job: "BankApp-CD" } }
+  post-success:
+    name: Archive reports and trigger CD
+    needs: [build, security, dependency-check, sonarqube, docker-build, e2e, docker-push]
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # repository_dispatch fallback
+      actions: write # workflow_dispatch of the CD workflow
+    steps:
+      - name: Code checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Fetch dependency-check report
+        continue-on-error: true # absent when the advisory scan could not build its NVD database
+        uses: actions/download-artifact@v4
+        with:
+          name: dependency-check-report
+          path: .
+
+      - name: Archive *.xml
+        uses: actions/upload-artifact@v4
+        with:
+          overwrite: true # job re-runs re-upload under the same name
+          name: ci-xml-reports
+          path: "*.xml"
+
+      # TODO(PAR-40): the BankApp-CD workflow (cd.yml) has not landed yet. Until it
+      # does, a repository_dispatch event "bankapp-cd" is sent instead so a future
+      # `on: repository_dispatch: types: [bankapp-cd]` listener picks it up.
+      - name: Trigger BankApp-CD
+        if: needs.docker-push.result == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CD_WORKFLOW: cd.yml
+        run: |
+          if gh workflow view "$CD_WORKFLOW" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh workflow run "$CD_WORKFLOW" --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f docker_tag="$DOCKER_TAG"
+            echo "Dispatched $CD_WORKFLOW with docker_tag=$DOCKER_TAG"
+          else
+            echo "::warning::TODO(PAR-40): $CD_WORKFLOW not found; sent repository_dispatch 'bankapp-cd' instead."
+            gh api "repos/$GITHUB_REPOSITORY/dispatches" \
+              -f event_type=bankapp-cd \
+              -f "client_payload[docker_tag]=$DOCKER_TAG"
+          fi

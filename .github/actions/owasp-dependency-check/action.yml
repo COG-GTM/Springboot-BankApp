@@ -1,0 +1,54 @@
+name: OWASP dependency check
+description: >
+  Replaces vars/owasp_dependency.groovy (dependencyCheck --scan ./ +
+  dependencyCheckPublisher). Runs the OWASP Dependency-Check CLI image and
+  uploads the XML/HTML report in place of the Jenkins publisher.
+inputs:
+  scan-path:
+    description: Path to scan, relative to the workspace.
+    default: "."
+  out-dir:
+    description: Directory (relative to the workspace) for the reports.
+    default: "."
+  nvd-api-key:
+    description: NVD API key (secret NVD_API_KEY). Optional, but without it the NVD download is slow and rate limited.
+    default: ""
+  image:
+    description: Dependency-Check container image.
+    default: owasp/dependency-check:12.2.2@sha256:ad169904106250816059f113d374d63a49a7cb0fd2c5e476d05c4fb814cc77b9
+  artifact-name:
+    description: Name of the uploaded report artifact.
+    default: dependency-check-report
+runs:
+  using: composite
+  steps:
+    - name: Run Dependency-Check
+      shell: bash
+      env:
+        DC_IMAGE: ${{ inputs.image }}
+        DC_SCAN: ${{ inputs.scan-path }}
+        DC_OUT: ${{ inputs.out-dir }}
+        NVD_API_KEY: ${{ inputs.nvd-api-key }}
+      run: |
+        mkdir -p "$DC_OUT" "$HOME/.dependency-check-data"
+        args=(--scan "/src/$DC_SCAN" --format XML --format HTML --out "/src/$DC_OUT" --project bankapp)
+        if [ -n "$NVD_API_KEY" ]; then
+          args+=(--nvdApiKey "$NVD_API_KEY")
+        else
+          echo "::warning::NVD_API_KEY not set; Dependency-Check NVD update will be slow."
+        fi
+        docker run --rm \
+          --user "$(id -u):$(id -g)" \
+          -v "$GITHUB_WORKSPACE:/src" \
+          -v "$HOME/.dependency-check-data:/usr/share/dependency-check/data" \
+          "$DC_IMAGE" "${args[@]}"
+    - name: Publish report
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        overwrite: true # job re-runs re-upload under the same name
+        name: ${{ inputs.artifact-name }}
+        path: |
+          ${{ inputs.out-dir }}/dependency-check-report.xml
+          ${{ inputs.out-dir }}/dependency-check-report.html
+        if-no-files-found: ignore

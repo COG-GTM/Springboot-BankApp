@@ -1,0 +1,49 @@
+name: Docker Compose redeploy
+description: >
+  Replaces vars/docker_compose.groovy (docker-compose down && up -d) and its
+  drifted duplicate vars/deploy.groovy (config check, graceful down, verify,
+  up -d, wait for healthy). Set wait-healthy to "true" for the deploy behaviour.
+inputs:
+  working-directory:
+    description: Directory containing docker-compose.yml.
+    default: "."
+  wait-healthy:
+    description: Validate config, verify shutdown and wait for all services to report healthy.
+    default: "false"
+  max-attempts:
+    description: Health-check attempts (10 s apart) when wait-healthy is true.
+    default: "30"
+runs:
+  using: composite
+  steps:
+    - name: Redeploy stack
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        WAIT_HEALTHY: ${{ inputs.wait-healthy }}
+        MAX_ATTEMPTS: ${{ inputs.max-attempts }}
+      run: |
+        set -euo pipefail
+        if [ "$WAIT_HEALTHY" != "true" ]; then
+          docker compose down
+          docker compose up -d
+          exit 0
+        fi
+        docker compose config -q
+        docker compose down --timeout 30
+        remaining=$(docker compose ps --all -q)
+        if [ -n "$remaining" ]; then
+          echo "::error::Failed to stop all containers"; exit 1
+        fi
+        docker compose up -d
+        for attempt in $(seq 1 "$MAX_ATTEMPTS"); do
+          status=$(docker compose ps --all --format '{{.Name}}: {{.Status}}')
+          [ -n "$status" ] || { echo "::error::docker compose ps listed no services"; exit 1; }
+          unhealthy=$(grep -v "(healthy)" <<<"$status" || true)
+          if [ -z "$unhealthy" ]; then echo "All services are healthy"; exit 0; fi
+          echo "Unhealthy services (attempt $attempt/$MAX_ATTEMPTS):"; echo "$unhealthy"
+          sleep 10
+        done
+        echo "::error::Health check timeout after $MAX_ATTEMPTS attempts"
+        docker compose ps --all
+        exit 1

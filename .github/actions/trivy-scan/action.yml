@@ -1,0 +1,32 @@
+name: Trivy filesystem scan
+description: >
+  Replaces vars/trivy_scan.groovy (`trivy fs .`). Scans the checked-out
+  workspace with Trivy and prints a table report.
+inputs:
+  scan-ref:
+    description: Path to scan.
+    default: "."
+  severity:
+    description: Comma-separated severities to report.
+    default: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
+  exit-code:
+    description: Exit code when findings are reported. "0" matches the Jenkins step, which never failed the build.
+    default: "0"
+  format:
+    description: Report format (table, json, sarif, ...).
+    default: table
+  output:
+    description: Optional file to write the report to (empty = stdout).
+    default: ""
+runs:
+  using: composite
+  steps:
+    - name: Run Trivy (fs)
+      uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+      with:
+        scan-type: fs
+        scan-ref: ${{ inputs.scan-ref }}
+        severity: ${{ inputs.severity }}
+        exit-code: ${{ inputs.exit-code }}
+        format: ${{ inputs.format }}
+        output: ${{ inputs.output }}
