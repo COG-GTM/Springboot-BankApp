@@ -32,16 +32,21 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # Branch tip, not the dispatch SHA, so a run queued behind another sees its push.
+          ref: ${{ github.ref }}
 
       - name: Verify Docker image tag
+        id: tag
         env:
           DOCKER_TAG: ${{ inputs.docker_tag }}
         run: |
-          echo "Docker tag received: ${DOCKER_TAG}"
           if [[ ! "${DOCKER_TAG}" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]]; then
-            echo "::error::'${DOCKER_TAG}' is not a valid Docker tag"
+            echo "::error::docker_tag is not a valid Docker tag ([A-Za-z0-9_][A-Za-z0-9_.-]{0,127})"
             exit 1
           fi
+          echo "Docker tag received: ${DOCKER_TAG}"
+          echo "docker_tag=${DOCKER_TAG}" >> "${GITHUB_OUTPUT}"
 
       - name: Update Kubernetes manifest
         id: manifest
@@ -90,7 +95,7 @@ jobs:
       - name: Job summary
         if: always()
         env:
-          DOCKER_TAG: ${{ inputs.docker_tag }}
+          DOCKER_TAG: ${{ steps.tag.outputs.docker_tag }}
           OLD_IMAGE: ${{ steps.manifest.outputs.old_image }}
           NEW_IMAGE: ${{ steps.manifest.outputs.new_image }}
           COMMIT_SHA: ${{ steps.push.outputs.sha }}
@@ -103,7 +108,7 @@ jobs:
             echo "| Field | Value |"
             echo "| --- | --- |"
             echo "| Status | ${JOB_STATUS} |"
-            echo "| Docker tag | \`${DOCKER_TAG}\` |"
+            echo "| Docker tag | \`${DOCKER_TAG:-invalid}\` |"
             echo "| Old image | \`${OLD_IMAGE:-n/a}\` |"
             echo "| New image | \`${NEW_IMAGE:-n/a}\` |"
             echo "| Commit SHA | \`${COMMIT_SHA:-none}\` |"
