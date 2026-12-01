@@ -31,12 +31,15 @@ runs:
         fi
         docker compose config -q
         docker compose down --timeout 30
-        if docker compose ps --all -q | grep -q .; then
+        remaining=$(docker compose ps --all -q)
+        if [ -n "$remaining" ]; then
           echo "::error::Failed to stop all containers"; exit 1
         fi
         docker compose up -d
         for attempt in $(seq 1 "$MAX_ATTEMPTS"); do
-          unhealthy=$(docker compose ps --all --format '{{.Name}}: {{.Status}}' | grep -v "(healthy)" || true)
+          status=$(docker compose ps --all --format '{{.Name}}: {{.Status}}')
+          [ -n "$status" ] || { echo "::error::docker compose ps listed no services"; exit 1; }
+          unhealthy=$(grep -v "(healthy)" <<<"$status" || true)
           if [ -z "$unhealthy" ]; then echo "All services are healthy"; exit 0; fi
           echo "Unhealthy services (attempt $attempt/$MAX_ATTEMPTS):"; echo "$unhealthy"
           sleep 10
