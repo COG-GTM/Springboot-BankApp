@@ -7,9 +7,10 @@ on:
   workflow_dispatch:
 
 concurrency:
-  # github.workflow is the caller's name under workflow_call, so CI-called and
-  # manual runs don't cancel each other.
-  group: e2e-${{ github.workflow }}-${{ github.ref }}
+  # Under workflow_call each CI run gets its own group (the caller's ci.yml
+  # concurrency decides cancellation), so an overlapping DevOps run cannot cancel
+  # an older run's smoke test and drop its release. Manual runs supersede each other.
+  group: e2e-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && 'manual' || github.run_id }}
   cancel-in-progress: true
 
 jobs:
