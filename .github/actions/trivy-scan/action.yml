@@ -1,0 +1,66 @@
+name: Trivy scan
+description: Replaces vars/trivy_scan.groovy (`trivy fs .`). Installs a pinned, checksum-verified Trivy and scans the workspace.
+inputs:
+  scan-type:
+    description: Trivy subcommand (fs, image, config).
+    default: fs
+  scan-ref:
+    description: Path or image reference to scan.
+    default: .
+  severity:
+    description: Comma-separated severities to report.
+    default: UNKNOWN,LOW,MEDIUM,HIGH,CRITICAL
+  exit-code:
+    description: Exit code when findings match (0 = report only, as in Jenkins).
+    default: "0"
+  format:
+    description: Output format (table, json, sarif).
+    default: table
+  output:
+    description: Optional report file path.
+    default: ""
+  version:
+    description: Trivy release to install.
+    default: 0.76.2
+runs:
+  using: composite
+  steps:
+    - name: Cache Trivy DB
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/trivy
+        key: trivy-db-${{ runner.os }}-${{ github.run_id }}
+        restore-keys: trivy-db-${{ runner.os }}-
+
+    - name: Install Trivy
+      shell: bash
+      env:
+        TRIVY_VERSION: ${{ inputs.version }}
+      run: |
+        set -euo pipefail
+        if command -v trivy >/dev/null && trivy --version | grep -q "Version: ${TRIVY_VERSION}$"; then exit 0; fi
+        tmp="$(mktemp -d)"
+        base="https://github.com/aquasecurity/trivy/releases/download/v${TRIVY_VERSION}"
+        tarball="trivy_${TRIVY_VERSION}_Linux-64bit.tar.gz"
+        curl -fsSL -o "$tmp/$tarball" "$base/$tarball"
+        curl -fsSL -o "$tmp/checksums.txt" "$base/trivy_${TRIVY_VERSION}_checksums.txt"
+        (cd "$tmp" && grep " ${tarball}\$" checksums.txt | sha256sum -c -)
+        mkdir -p "$HOME/.local/bin"
+        tar -xzf "$tmp/$tarball" -C "$HOME/.local/bin" trivy
+        echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+    - name: Trivy ${{ inputs.scan-type }} scan
+      shell: bash
+      env:
+        SCAN_TYPE: ${{ inputs.scan-type }}
+        SCAN_REF: ${{ inputs.scan-ref }}
+        SEVERITY: ${{ inputs.severity }}
+        EXIT_CODE: ${{ inputs.exit-code }}
+        FORMAT: ${{ inputs.format }}
+        OUTPUT: ${{ inputs.output }}
+      run: |
+        set -euo pipefail
+        export PATH="$HOME/.local/bin:$PATH"
+        args=("$SCAN_TYPE" --severity "$SEVERITY" --exit-code "$EXIT_CODE" --format "$FORMAT")
+        if [ -n "$OUTPUT" ]; then args+=(--output "$OUTPUT"); fi
+        trivy "${args[@]}" "$SCAN_REF"

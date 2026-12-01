@@ -1,0 +1,56 @@
+name: Docker build
+description: Replaces vars/docker_build.groovy and its duplicate vars/buildImage.groovy (`docker build -t <user>/<project>:<tag> .`). Optionally exports the image as a tarball artifact for a later push job.
+inputs:
+  project:
+    description: Image/project name (Jenkins ProjectName).
+    required: true
+  tag:
+    description: Image tag (Jenkins DOCKER_TAG).
+    required: true
+  namespace:
+    description: Docker Hub namespace (Jenkins DockerHubUser).
+    required: true
+  context:
+    description: Build context.
+    default: .
+  artifact-name:
+    description: When set, `docker save` the image and upload it under this artifact name.
+    default: ""
+outputs:
+  image:
+    description: Full image reference that was built.
+    value: ${{ steps.build.outputs.image }}
+runs:
+  using: composite
+  steps:
+    - name: Build image
+      id: build
+      shell: bash
+      env:
+        PROJECT: ${{ inputs.project }}
+        TAG: ${{ inputs.tag }}
+        NAMESPACE: ${{ inputs.namespace }}
+        CONTEXT: ${{ inputs.context }}
+      run: |
+        set -euo pipefail
+        for v in "$PROJECT" "$TAG" "$NAMESPACE"; do
+          [[ "$v" =~ ^[a-zA-Z0-9][a-zA-Z0-9_.-]*$ ]] || { echo "::error::Invalid image component '$v'"; exit 1; }
+        done
+        image="${NAMESPACE}/${PROJECT}:${TAG}"
+        docker build -t "$image" "$CONTEXT"
+        echo "image=$image" >> "$GITHUB_OUTPUT"
+
+    - name: Export image
+      if: inputs.artifact-name != ''
+      shell: bash
+      env:
+        IMAGE: ${{ steps.build.outputs.image }}
+      run: docker save "$IMAGE" | gzip > "${RUNNER_TEMP}/image.tar.gz"
+
+    - name: Upload image artifact
+      if: inputs.artifact-name != ''
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ inputs.artifact-name }}
+        path: ${{ runner.temp }}/image.tar.gz
+        retention-days: 1
