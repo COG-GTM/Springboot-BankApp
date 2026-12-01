@@ -1,0 +1,129 @@
+{
+  "generatedAt": "2026-12-01T10:00:00Z",
+  "source": "jenkins",
+  "target": "github-actions",
+  "pipelines": [
+    {
+      "id": "bankapp-ci",
+      "jenkinsfile": "Jenkinsfile",
+      "workflow": ".github/workflows/ci.yml",
+      "status": "partial",
+      "stages": [
+        {
+          "jenkinsStage": "Workspace cleanup",
+          "sharedLibStep": null,
+          "ghaJob": null,
+          "ghaStep": null,
+          "uses": null,
+          "status": "dropped",
+          "notes": "cleanWs() is unnecessary: GitHub-hosted runners start from a clean workspace."
+        },
+        {
+          "jenkinsStage": "Git: Code Checkout",
+          "sharedLibStep": "code_checkout",
+          "ghaJob": "build",
+          "ghaStep": "Checkout",
+          "uses": "actions/checkout@v4",
+          "status": "replaced",
+          "notes": "Checks out the triggering commit instead of a hard-coded fork URL and branch."
+        },
+        {
+          "jenkinsStage": "Trivy: Filesystem scan",
+          "sharedLibStep": "trivy_scan",
+          "ghaJob": "security",
+          "ghaStep": "Trivy filesystem scan",
+          "uses": "./.github/actions/trivy-scan",
+          "status": "migrated",
+          "notes": ""
+        },
+        {
+          "jenkinsStage": "OWASP: Dependency check",
+          "sharedLibStep": "owasp_dependency",
+          "ghaJob": "security",
+          "ghaStep": "OWASP dependency check",
+          "uses": "./.github/actions/owasp-dependency-check",
+          "status": "migrated",
+          "notes": "dependency-check-report.xml uploaded as a workflow artifact."
+        },
+        {
+          "jenkinsStage": "SonarQube: Code Analysis",
+          "sharedLibStep": "sonarqube_analysis",
+          "ghaJob": "sonarqube",
+          "ghaStep": "SonarQube scan",
+          "uses": "./.github/actions/sonarqube-scan",
+          "status": "migrated",
+          "notes": ""
+        },
+        {
+          "jenkinsStage": "SonarQube: Code Quality Gates",
+          "sharedLibStep": "sonarqube_code_quality",
+          "ghaJob": "sonarqube",
+          "ghaStep": "SonarQube quality gate",
+          "uses": "sonarsource/sonarqube-quality-gate-action@v1",
+          "status": "replaced",
+          "notes": "Non-blocking, matching Jenkins abortPipeline: false."
+        },
+        {
+          "jenkinsStage": "Docker: Build Images",
+          "sharedLibStep": "docker_build",
+          "ghaJob": "docker",
+          "ghaStep": "Build image",
+          "uses": "./.github/actions/docker-build",
+          "status": "migrated",
+          "notes": ""
+        },
+        {
+          "jenkinsStage": "E2E: Cypress smoke suite",
+          "sharedLibStep": null,
+          "ghaJob": "e2e",
+          "ghaStep": "Cypress smoke suite",
+          "uses": null,
+          "status": "migrated",
+          "notes": "Inline npm steps; screenshots, videos and stack.log uploaded on failure."
+        },
+        {
+          "jenkinsStage": "Docker: Push to DockerHub",
+          "sharedLibStep": "docker_push",
+          "ghaJob": "docker",
+          "ghaStep": "Push image",
+          "uses": "./.github/actions/docker-push",
+          "status": "manual",
+          "notes": "Needs DOCKERHUB_TOKEN set by a repo admin. Post-success CD trigger (build job BankApp-CD) waits on bankapp-cd."
+        }
+      ],
+      "credentials": [
+        { "jenkinsId": "docker", "ghaSecret": "DOCKERHUB_TOKEN", "mechanism": "secret" },
+        { "jenkinsId": "Sonar", "ghaSecret": "SONAR_TOKEN", "mechanism": "secret" }
+      ],
+      "parity": { "jenkins": "not_run", "gha": "success", "notes": "Mock data for report development." }
+    },
+    {
+      "id": "bankapp-cd",
+      "jenkinsfile": "GitOps/Jenkinsfile",
+      "workflow": null,
+      "status": "pending",
+      "stages": [],
+      "credentials": [
+        { "jenkinsId": "Github-cred", "ghaSecret": "GITHUB_TOKEN", "mechanism": "github-token" },
+        { "jenkinsId": "aws-eks", "ghaSecret": "AWS_ROLE_ARN", "mechanism": "oidc" }
+      ],
+      "parity": { "jenkins": "not_run", "gha": "not_run", "notes": "Blocked on PAR-40 (CD job not merged)." }
+    }
+  ],
+  "sharedLibrary": [
+    { "step": "code_checkout", "file": "vars/code_checkout.groovy", "usedBy": ["Jenkinsfile", "GitOps/Jenkinsfile"], "replacement": "actions/checkout@v4", "duplicateOf": null },
+    { "step": "codeCheckout", "file": "vars/codeCheckout.groovy", "usedBy": [], "replacement": "actions/checkout@v4", "duplicateOf": "code_checkout" },
+    { "step": "docker_build", "file": "vars/docker_build.groovy", "usedBy": ["Jenkinsfile"], "replacement": "./.github/actions/docker-build", "duplicateOf": null },
+    { "step": "buildImage", "file": "vars/buildImage.groovy", "usedBy": [], "replacement": "./.github/actions/docker-build", "duplicateOf": "docker_build" },
+    { "step": "docker_push", "file": "vars/docker_push.groovy", "usedBy": ["Jenkinsfile"], "replacement": "./.github/actions/docker-push", "duplicateOf": null },
+    { "step": "pushImage", "file": "vars/pushImage.groovy", "usedBy": [], "replacement": "./.github/actions/docker-push", "duplicateOf": "docker_push" },
+    { "step": "docker_compose", "file": "vars/docker_compose.groovy", "usedBy": [], "replacement": null, "duplicateOf": null },
+    { "step": "deploy", "file": "vars/deploy.groovy", "usedBy": [], "replacement": null, "duplicateOf": "docker_compose" },
+    { "step": "trivy_scan", "file": "vars/trivy_scan.groovy", "usedBy": ["Jenkinsfile"], "replacement": "./.github/actions/trivy-scan", "duplicateOf": null },
+    { "step": "owasp_dependency", "file": "vars/owasp_dependency.groovy", "usedBy": ["Jenkinsfile"], "replacement": "./.github/actions/owasp-dependency-check", "duplicateOf": null },
+    { "step": "sonarqube_analysis", "file": "vars/sonarqube_analysis.groovy", "usedBy": ["Jenkinsfile"], "replacement": "./.github/actions/sonarqube-scan", "duplicateOf": null },
+    { "step": "sonarqube_code_quality", "file": "vars/sonarqube_code_quality.groovy", "usedBy": ["Jenkinsfile"], "replacement": "sonarsource/sonarqube-quality-gate-action@v1", "duplicateOf": null },
+    { "step": "docker_cleanup", "file": "vars/docker_cleanup.groovy", "usedBy": [], "replacement": null, "duplicateOf": null },
+    { "step": "greet", "file": "vars/greet.groovy", "usedBy": [], "replacement": null, "duplicateOf": null }
+  ]
+}
