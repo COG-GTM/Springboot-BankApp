@@ -119,7 +119,7 @@ class AccountServiceTest {
 
     @Test
     void depositRejectsNegativeAmount() {
-        assertThrows(RuntimeException.class, () -> accountService.deposit(account, new BigDecimal("-50.00")));
+        assertThrows(IllegalArgumentException.class, () -> accountService.deposit(account, new BigDecimal("-50.00")));
 
         assertEquals(0, account.getBalance().compareTo(new BigDecimal("100.00")));
         verify(accountRepository, never()).save(any());
@@ -127,7 +127,7 @@ class AccountServiceTest {
 
     @Test
     void withdrawRejectsNegativeAmount() {
-        assertThrows(RuntimeException.class, () -> accountService.withdraw(account, new BigDecimal("-50.00")));
+        assertThrows(IllegalArgumentException.class, () -> accountService.withdraw(account, new BigDecimal("-50.00")));
 
         assertEquals(0, account.getBalance().compareTo(new BigDecimal("100.00")));
         verify(accountRepository, never()).save(any());
@@ -138,7 +138,7 @@ class AccountServiceTest {
         Account bob = account(2L, "bob", "500.00");
         lenient().when(accountRepository.findByUsername("bob")).thenReturn(Optional.of(bob));
 
-        assertThrows(RuntimeException.class,
+        assertThrows(IllegalArgumentException.class,
                 () -> accountService.transferAmount(account, "bob", new BigDecimal("-50.00")));
 
         assertEquals(0, account.getBalance().compareTo(new BigDecimal("100.00")));
