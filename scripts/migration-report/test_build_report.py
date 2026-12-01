@@ -11,7 +11,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_report as br  # noqa: E402
 
 REPO_ROOT = br.REPO_ROOT
-FIXTURE = Path(__file__).resolve().parent / "fixtures" / "pipeline-map.mock.json"
 
 
 def sample_data():
@@ -144,24 +143,13 @@ class CliTest(unittest.TestCase):
             self.assertFalse(out.exists())
 
 
-def _map_under_test():
-    """Prefer the real contract file; fall back to the mock fixture while it exists."""
-    for path in (br.DEFAULT_INPUT, FIXTURE):
-        if path.exists():
-            return path
-    return None
-
-
 class ContractCoverageTest(unittest.TestCase):
     """The pipeline map must cover every Jenkinsfile stage and every vars/*.groovy step in this repo."""
 
     @classmethod
     def setUpClass(cls):
-        path = _map_under_test()
-        if path is None:
-            raise unittest.SkipTest("no pipeline-map.json or fixture present")
-        cls.path = path
-        cls.data = json.loads(path.read_text(encoding="utf-8"))
+        cls.path = br.DEFAULT_INPUT
+        cls.data = json.loads(cls.path.read_text(encoding="utf-8"))
         cls.pipelines = {p["id"]: p for p in cls.data["pipelines"]}
 
     def test_valid(self):
