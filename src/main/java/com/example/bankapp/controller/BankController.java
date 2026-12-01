@@ -80,12 +80,13 @@ public class BankController {
     }
 
     @PostMapping("/transfer")
-    public String transferAmount(@RequestParam String toUsername, @RequestParam BigDecimal amount, Model model) {
+    public String transferAmount(@RequestParam String toUsername, @RequestParam BigDecimal amount,
+                                 @RequestParam(required = false) String memo, Model model) {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
         Account fromAccount = accountService.findAccountByUsername(username);
 
         try {
-            accountService.transferAmount(fromAccount, toUsername, amount);
+            accountService.transferAmount(fromAccount, toUsername, amount, memo);
         } catch (RuntimeException e) {
             model.addAttribute("error", e.getMessage());
             model.addAttribute("account", fromAccount);
