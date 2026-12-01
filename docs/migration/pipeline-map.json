@@ -34,7 +34,7 @@
           "ghaStep": "Trivy filesystem scan",
           "uses": "./.github/actions/trivy-scan",
           "status": "migrated",
-          "notes": "Pinned, checksum-verified Trivy 0.57.1; report-only (exit-code 0) like `trivy fs .`."
+          "notes": "Pinned, checksum-verified Trivy 0.76.2; report-only (exit-code 0) like `trivy fs .`."
         },
         {
           "jenkinsStage": "OWASP: Dependency check",

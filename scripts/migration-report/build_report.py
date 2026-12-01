@@ -271,7 +271,7 @@ th{font-size:12px;color:var(--muted);font-weight:600}
 .chevron{display:inline-block;width:16px;transition:transform .15s}.pipeline-row[aria-expanded=true] .chevron{transform:rotate(90deg)}
 .stage-detail>td{background:#fafbfc;padding:12px 16px 16px}
 table.stages{background:#fff;border:1px solid var(--line);border-radius:8px}table.stages td{font-size:13px}
-.num{color:var(--muted);white-space:nowrap}.notes{color:var(--muted);max-width:280px}
+.num{color:var(--muted);white-space:nowrap}.notes{color:var(--muted);max-width:280px;overflow-wrap:anywhere}
 .arrow{color:var(--muted);margin:0 6px}.muted{color:var(--muted)}.empty{color:var(--muted);font-style:italic}
 code{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;background:#f1f3f6;padding:1px 5px;border-radius:4px}
 .badge{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
