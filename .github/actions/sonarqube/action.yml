@@ -1,0 +1,72 @@
+name: SonarQube
+description: >-
+  Replaces vars/sonarqube_analysis.groovy (command=analyze) and vars/sonarqube_code_quality.groovy
+  (command=quality-gate). Skips with a warning when no SonarQube token/host is configured. Analysis
+  requires Java/Maven on the runner.
+inputs:
+  command:
+    description: analyze | quality-gate
+    required: true
+  host-url:
+    description: SonarQube server URL (Jenkins "Sonar" server config).
+    default: ""
+  token:
+    description: SonarQube token (Jenkins "Sonar" server credential).
+    default: ""
+  project-key:
+    description: sonar.projectKey
+    default: bankapp
+  project-name:
+    description: sonar.projectName
+    default: bankapp
+  fail-on-quality-gate:
+    description: Fail the job on a red gate (Jenkins used abortPipeline=false).
+    default: "false"
+  timeout-seconds:
+    description: Quality gate wait timeout (Jenkins used 1 minute).
+    default: "60"
+outputs:
+  configured:
+    description: "true when host-url and token were provided"
+    value: ${{ steps.config.outputs.configured }}
+runs:
+  using: composite
+  steps:
+    - name: Check SonarQube configuration
+      id: config
+      shell: bash
+      env:
+        SONAR_HOST_URL: ${{ inputs.host-url }}
+        SONAR_TOKEN: ${{ inputs.token }}
+        COMMAND: ${{ inputs.command }}
+      run: |
+        case "$COMMAND" in analyze|quality-gate) ;; *) echo "::error::Unknown command '$COMMAND'"; exit 1;; esac
+        if [ -n "$SONAR_HOST_URL" ] && [ -n "$SONAR_TOKEN" ]; then
+          echo "configured=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "::warning::SONAR_HOST_URL / SONAR_TOKEN not set; skipping SonarQube $COMMAND."
+          echo "configured=false" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: SonarQube analysis
+      if: inputs.command == 'analyze' && steps.config.outputs.configured == 'true'
+      shell: bash
+      env:
+        SONAR_HOST_URL: ${{ inputs.host-url }}
+        SONAR_TOKEN: ${{ inputs.token }}
+        PROJECT_KEY: ${{ inputs.project-key }}
+        PROJECT_NAME: ${{ inputs.project-name }}
+      run: |
+        ./mvnw -B -DskipTests compile org.sonarsource.scanner.maven:sonar-maven-plugin:sonar \
+          -Dsonar.projectKey="$PROJECT_KEY" -Dsonar.projectName="$PROJECT_NAME"
+
+    - name: SonarQube quality gate
+      if: inputs.command == 'quality-gate' && steps.config.outputs.configured == 'true'
+      uses: SonarSource/sonarqube-quality-gate-action@v1
+      continue-on-error: ${{ inputs.fail-on-quality-gate != 'true' }}
+      with:
+        scanMetadataReportFile: target/sonar/report-task.txt
+        pollingTimeoutSec: ${{ inputs.timeout-seconds }}
+      env:
+        SONAR_HOST_URL: ${{ inputs.host-url }}
+        SONAR_TOKEN: ${{ inputs.token }}

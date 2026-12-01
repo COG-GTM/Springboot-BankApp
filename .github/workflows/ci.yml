@@ -1,0 +1,225 @@
+# GitHub Actions port of the Jenkins CI pipeline (Jenkinsfile + vars/ shared library).
+# Stage-by-stage mapping: docs/migration/pipeline-map.json. Jenkinsfile and vars/ stay in place
+# for side-by-side parity until the Jenkins job is retired.
+#
+# Repository configuration (Settings > Secrets and variables > Actions):
+#   secrets.DOCKERHUB_USERNAME / secrets.DOCKERHUB_TOKEN  <- Jenkins credential `docker`
+#   secrets.SONAR_HOST_URL / secrets.SONAR_TOKEN          <- Jenkins SonarQube server "Sonar"
+#   secrets.NVD_API_KEY (optional)                        <- speeds up OWASP Dependency-Check
+#   vars.DOCKERHUB_NAMESPACE (optional, default madhupdevops)
+name: CI
+
+on:
+  push:
+    branches: [DevOps]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      docker_tag:
+        description: Docker image tag to build and push (Jenkins DOCKER_TAG). Defaults to the commit SHA. Images are only pushed when run on DevOps.
+        required: false
+        default: ""
+        type: string
+
+concurrency:
+  group: ci-${{ github.ref }}${{ github.event_name == 'workflow_dispatch' && format('-{0}', github.run_id) || '' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  IMAGE_PROJECT: bankapp
+  IMAGE_NAMESPACE: ${{ vars.DOCKERHUB_NAMESPACE || 'madhupdevops' }}
+  IMAGE_TAG: ${{ inputs.docker_tag || github.sha }}
+
+jobs:
+  # Jenkins "Workspace cleanup" (cleanWs) is dropped: GitHub-hosted runners are ephemeral.
+  build:
+    name: Build & unit test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      - name: Maven build and test
+        run: ./mvnw -B clean verify
+
+      - name: Migration report tests
+        run: python3 -m unittest discover scripts/migration-report
+
+      - name: Archive test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: target/surefire-reports/*.xml
+          if-no-files-found: ignore
+
+  security:
+    name: Trivy filesystem scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      # Trivy resolves Maven parent POMs from ~/.m2 first; warming it avoids Maven Central rate limits (HTTP 429).
+      - name: Resolve Maven dependencies
+        run: ./mvnw -B -q dependency:resolve
+
+      - name: Trivy filesystem scan
+        uses: ./.github/actions/trivy-scan
+        with:
+          scan-type: fs
+          scan-ref: .
+
+  dependency-check:
+    name: OWASP dependency check
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      - name: OWASP dependency check
+        uses: ./.github/actions/owasp-dependency-check
+        with:
+          nvd-api-key: ${{ secrets.NVD_API_KEY }}
+
+  sonarqube:
+    name: SonarQube analysis & quality gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+
+      - name: SonarQube analysis
+        uses: ./.github/actions/sonarqube
+        with:
+          command: analyze
+          host-url: ${{ secrets.SONAR_HOST_URL }}
+          token: ${{ secrets.SONAR_TOKEN }}
+          project-key: bankapp
+          project-name: bankapp
+
+      - name: SonarQube quality gate
+        uses: ./.github/actions/sonarqube
+        with:
+          command: quality-gate
+          host-url: ${{ secrets.SONAR_HOST_URL }}
+          token: ${{ secrets.SONAR_TOKEN }}
+          fail-on-quality-gate: "false"
+          timeout-seconds: "60"
+
+  docker:
+    name: Docker build
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Docker build
+        uses: ./.github/actions/docker-build
+        with:
+          project: ${{ env.IMAGE_PROJECT }}
+          tag: ${{ env.IMAGE_TAG }}
+          namespace: ${{ env.IMAGE_NAMESPACE }}
+          artifact-name: bankapp-image
+
+  e2e:
+    name: E2E Cypress smoke suite
+    needs: build
+    uses: ./.github/workflows/e2e.yml
+
+  push:
+    name: Push to Docker Hub
+    needs: [security, dependency-check, sonarqube, docker, e2e]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/DevOps'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check Docker Hub credentials
+        id: creds
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          # Case-sensitive re-check: expression `==` in the job `if` ignores case.
+          if [ "$GITHUB_REF" != "refs/heads/DevOps" ]; then
+            echo "::error::Docker Hub push is only allowed from refs/heads/DevOps (got $GITHUB_REF)."
+            exit 1
+          fi
+          if [ -n "$DOCKERHUB_USERNAME" ] && [ -n "$DOCKERHUB_TOKEN" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::DOCKERHUB_USERNAME / DOCKERHUB_TOKEN not set; skipping push."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Docker push
+        if: steps.creds.outputs.configured == 'true'
+        uses: ./.github/actions/docker-push
+        with:
+          project: ${{ env.IMAGE_PROJECT }}
+          tag: ${{ env.IMAGE_TAG }}
+          namespace: ${{ env.IMAGE_NAMESPACE }}
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+          artifact-name: bankapp-image
+
+  # Replaces Jenkins post { success { build job: "BankApp-CD", parameters: [DOCKER_TAG] } }.
+  # TODO(PAR-40): the CD pipeline (GitOps/Jenkinsfile) has not been migrated yet. Once
+  # .github/workflows/cd.yml exists with a `workflow_dispatch` input `docker_tag`, replace the
+  # notice below with:
+  #   permissions: { actions: write }
+  #   run: gh workflow run cd.yml --ref "$GITHUB_REF_NAME" -f docker_tag="$IMAGE_TAG"
+  #   env: { GH_TOKEN: "${{ github.token }}" }
+  # (or have cd.yml listen on `workflow_run: { workflows: [CI], types: [completed] }`).
+  trigger-cd:
+    name: Trigger CD (pending PAR-40)
+    needs: push
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger BankApp-CD
+        run: |
+          echo "::notice::CD workflow not migrated yet (PAR-40). Image tag for CD: ${IMAGE_NAMESPACE}/${IMAGE_PROJECT}:${IMAGE_TAG}"
+          echo "CD trigger pending PAR-40 - would dispatch cd.yml with docker_tag=${IMAGE_TAG}" >> "$GITHUB_STEP_SUMMARY"
