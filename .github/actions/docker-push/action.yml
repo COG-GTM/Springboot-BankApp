@@ -1,0 +1,59 @@
+name: Docker push
+description: >
+  Replaces vars/docker_push.groovy (withCredentials 'docker' + docker login +
+  docker push) and its drifted duplicate vars/pushImage.groovy. Logs in to
+  Docker Hub and publishes the image built by docker-build from the shared
+  Buildx layer cache.
+inputs:
+  project-name:
+    description: Image repository name (e.g. bankapp).
+    required: true
+  image-tag:
+    description: Image tag (DOCKER_TAG).
+    required: true
+  dockerhub-user:
+    description: Docker Hub namespace.
+    required: true
+  username:
+    description: Docker Hub login (secret DOCKERHUB_USERNAME).
+    required: true
+  password:
+    description: Docker Hub access token (secret DOCKERHUB_TOKEN).
+    required: true
+  context:
+    description: Build context.
+    default: "."
+outputs:
+  digest:
+    description: Pushed image digest.
+    value: ${{ steps.push.outputs.digest }}
+runs:
+  using: composite
+  steps:
+    - name: Validate image reference
+      id: ref
+      shell: bash
+      env:
+        PROJECT: ${{ inputs.project-name }}
+        TAG: ${{ inputs.image-tag }}
+        NS: ${{ inputs.dockerhub-user }}
+      run: |
+        [[ "$PROJECT" =~ ^[a-z0-9][a-z0-9_.-]*$ ]] || { echo "::error::Invalid image name '$PROJECT'"; exit 1; }
+        [[ "$TAG" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]] || { echo "::error::Invalid image tag '$TAG'"; exit 1; }
+        [[ "$NS" =~ ^[a-z0-9][a-z0-9_.-]*$ ]] || { echo "::error::Invalid Docker Hub namespace '$NS'"; exit 1; }
+        echo "image=$NS/$PROJECT:$TAG" >> "$GITHUB_OUTPUT"
+    - name: Log in to Docker Hub
+      uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+      with:
+        username: ${{ inputs.username }}
+        password: ${{ inputs.password }}
+    - name: Set up Docker Buildx
+      uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+    - name: Push image
+      id: push
+      uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      with:
+        context: ${{ inputs.context }}
+        push: true
+        tags: ${{ steps.ref.outputs.image }}
+        cache-from: type=gha,scope=${{ inputs.project-name }}

@@ -1,13 +1,15 @@
 name: E2E - Cypress smoke suite
 
+# Runs as part of CI (.github/workflows/ci.yml calls it via workflow_call) on
+# push to DevOps and on pull requests; workflow_dispatch runs it on its own.
 on:
-  push:
-    branches: [DevOps]
-  pull_request:
+  workflow_call:
   workflow_dispatch:
 
 concurrency:
-  group: e2e-${{ github.ref }}
+  # github.workflow is the caller's name under workflow_call, so CI-called and
+  # manual runs don't cancel each other.
+  group: e2e-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -51,8 +53,7 @@ jobs:
       - name: Collect container logs
         if: failure()
         run: |
-          mkdir -p logs
-          npm run -s stack:logs > logs/stack.log 2>&1 || true
+          npm run -s stack:logs > stack.log 2>&1 || true
 
       - name: Archive screenshots, videos and logs
         if: failure()
@@ -62,7 +63,7 @@ jobs:
           path: |
             e2e/cypress/screenshots
             e2e/cypress/videos
-            e2e/logs
+            e2e/stack.log
           if-no-files-found: ignore
           retention-days: 14
 
