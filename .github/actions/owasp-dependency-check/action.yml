@@ -15,7 +15,7 @@ inputs:
     default: ""
   image:
     description: Dependency-Check container image.
-    default: owasp/dependency-check:12.2.2
+    default: owasp/dependency-check:12.2.2@sha256:ad169904106250816059f113d374d63a49a7cb0fd2c5e476d05c4fb814cc77b9
   artifact-name:
     description: Name of the uploaded report artifact.
     default: dependency-check-report
