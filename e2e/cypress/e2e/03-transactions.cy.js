@@ -9,7 +9,7 @@ describe("Transactions", () => {
 
     cy.get("table thead th").then(($th) => {
       const headers = [...$th].map((th) => th.innerText.trim());
-      expect(headers).to.deep.equal(["ID", "Type", "Amount", "Date"]);
+      expect(headers).to.deep.equal(["ID", "Type", "Amount", "Date", "Memo"]);
     });
 
     // alice's seed rows (see e2e/seed/seed.sql); bob's rows must not leak in.

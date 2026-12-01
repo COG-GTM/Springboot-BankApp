@@ -109,8 +109,8 @@
                 <th>ID</th>
                 <th>Type</th>
                 <th>Amount</th>
-                <th>Memo</th>
                 <th>Date</th>
+                <th>Memo</th>
             </tr>
             </thead>
             <tbody>
@@ -121,8 +121,8 @@
                     th:classappend="${transaction.type.contains('Transfer In') || transaction.type == 'Deposit'} ? 'text-success' : 'text-danger'">
                     <span th:text="${transaction.type.contains('Transfer In') || transaction.type == 'Deposit'} ? '+$' + transaction.amount : '-$' + transaction.amount"></span>
                 </td>
-                <td th:utext="${transaction.memo}"></td>
                 <td th:text="${transaction.timestamp}"></td>
+                <td th:utext="${transaction.memo}"></td>
             </tr>
             </tbody>
         </table>
