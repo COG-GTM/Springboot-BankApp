@@ -85,9 +85,10 @@ def validate(data):
     for i, p in enumerate(data["pipelines"]):
         path = "$.pipelines[%d]" % i
         _check_object(p, PIPELINE_FIELDS, path, warnings)
-        if p["id"] in seen_ids:
-            raise ValidationError("%s.id: duplicate pipeline id %r" % (path, p["id"]))
-        seen_ids.add(p["id"])
+        if slug(p["id"]) in seen_ids:
+            raise ValidationError("%s.id: duplicate pipeline id %r (ids must differ after slugging, "
+                                  "they become HTML ids)" % (path, p["id"]))
+        seen_ids.add(slug(p["id"]))
         _check_enum(p["status"], PIPELINE_STATUSES, path + ".status")
         for j, s in enumerate(p["stages"]):
             spath = "%s.stages[%d]" % (path, j)

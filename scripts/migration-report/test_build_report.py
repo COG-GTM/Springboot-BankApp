@@ -168,6 +168,9 @@ class ValidationTest(unittest.TestCase):
         self.assertInvalid(lambda d: d["pipelines"][0]["stages"][0].update(notes=None), r"notes: expected string")
         self.assertInvalid(lambda d: d["pipelines"][0].update(jenkinsfile=None), r"jenkinsfile: expected string")
 
+    def test_pipeline_ids_unique_after_slugging(self):
+        self.assertInvalid(lambda d: d["pipelines"][1].update(id="bankapp ci"), r"duplicate pipeline id 'bankapp ci'")
+
     def test_dangling_duplicate(self):
         self.assertInvalid(lambda d: d["sharedLibrary"][1].update(duplicateOf="nope"), r"'nope' is not a step")
 
