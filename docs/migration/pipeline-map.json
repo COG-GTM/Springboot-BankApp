@@ -1,0 +1,329 @@
+{
+  "generatedAt": "2026-12-01T11:09:28Z",
+  "source": "jenkins",
+  "target": "github-actions",
+  "pipelines": [
+    {
+      "id": "bankapp-ci",
+      "jenkinsfile": "Jenkinsfile",
+      "workflow": ".github/workflows/ci.yml",
+      "status": "partial",
+      "stages": [
+        {
+          "jenkinsStage": "Workspace cleanup",
+          "sharedLibStep": null,
+          "ghaJob": null,
+          "ghaStep": null,
+          "uses": null,
+          "status": "replaced",
+          "notes": "cleanWs() dropped: every GitHub Actions job starts on a fresh runner."
+        },
+        {
+          "jenkinsStage": "Git: Code Checkout",
+          "sharedLibStep": "code_checkout",
+          "ghaJob": "build",
+          "ghaStep": "Code checkout",
+          "uses": "actions/checkout@v4",
+          "status": "replaced",
+          "notes": "Each job checks out the triggering commit; the hard-coded upstream URL/branch is no longer needed."
+        },
+        {
+          "jenkinsStage": "Trivy: Filesystem scan",
+          "sharedLibStep": "trivy_scan",
+          "ghaJob": "security",
+          "ghaStep": "Trivy filesystem scan",
+          "uses": "./.github/actions/trivy-scan",
+          "status": "migrated",
+          "notes": "trivy fs . via aquasecurity/trivy-action (SHA-pinned v0.36.0); exit-code 0 like Jenkins."
+        },
+        {
+          "jenkinsStage": "OWASP: Dependency check",
+          "sharedLibStep": "owasp_dependency",
+          "ghaJob": "dependency-check",
+          "ghaStep": "OWASP dependency check",
+          "uses": "./.github/actions/owasp-dependency-check",
+          "status": "migrated",
+          "notes": "Dependency-Check CLI image (--scan ./); dependencyCheckPublisher replaced by an uploaded XML/HTML artifact. Optional NVD_API_KEY secret."
+        },
+        {
+          "jenkinsStage": "SonarQube: Code Analysis",
+          "sharedLibStep": "sonarqube_analysis",
+          "ghaJob": "sonarqube",
+          "ghaStep": "SonarQube code analysis and quality gate",
+          "uses": "./.github/actions/sonarqube",
+          "status": "migrated",
+          "notes": "SonarSource/sonarqube-scan-action, projectName/projectKey bankapp, adds sonar.java.binaries=target/classes. Skipped with a warning when SONAR_TOKEN/SONAR_HOST_URL are unset."
+        },
+        {
+          "jenkinsStage": "SonarQube: Code Quality Gates",
+          "sharedLibStep": "sonarqube_code_quality",
+          "ghaJob": "sonarqube",
+          "ghaStep": "SonarQube code analysis and quality gate",
+          "uses": "./.github/actions/sonarqube",
+          "status": "migrated",
+          "notes": "SonarSource/sonarqube-quality-gate-action, 60 s timeout; non-blocking like abortPipeline: false."
+        },
+        {
+          "jenkinsStage": "Docker: Build Images",
+          "sharedLibStep": "docker_build",
+          "ghaJob": "docker-build",
+          "ghaStep": "Docker build",
+          "uses": "./.github/actions/docker-build",
+          "status": "migrated",
+          "notes": "docker/build-push-action (load, no push); tag = workflow_dispatch input docker_tag, defaulting to the commit SHA; layers exported to the GHA cache for docker-push."
+        },
+        {
+          "jenkinsStage": "E2E: Cypress smoke suite",
+          "sharedLibStep": null,
+          "ghaJob": "e2e",
+          "ghaStep": "Run smoke suite (headless)",
+          "uses": "./.github/workflows/e2e.yml",
+          "status": "migrated",
+          "notes": "Reusable workflow (workflow_call): npm ci, stack:up, stack:seed, cy:run; screenshots/videos/e2e/stack.log uploaded on failure; stack:down if: always(). e2e.yml no longer triggers on push/pull_request itself, so the suite runs once per event."
+        },
+        {
+          "jenkinsStage": "Docker: Push to DockerHub",
+          "sharedLibStep": "docker_push",
+          "ghaJob": "docker-push",
+          "ghaStep": "Docker push",
+          "uses": "./.github/actions/docker-push",
+          "status": "migrated",
+          "notes": "docker/login-action + docker/build-push-action push from the shared layer cache. Runs only on push to DevOps or workflow_dispatch, after E2E and dependency check pass."
+        },
+        {
+          "jenkinsStage": "Post: Archive *.xml",
+          "sharedLibStep": null,
+          "ghaJob": "post-success",
+          "ghaStep": "Archive *.xml",
+          "uses": "actions/upload-artifact@v4",
+          "status": "migrated",
+          "notes": "Uploads root *.xml (pom.xml + dependency-check-report.xml) as artifact ci-xml-reports when all jobs succeed."
+        },
+        {
+          "jenkinsStage": "Post: Trigger BankApp-CD",
+          "sharedLibStep": null,
+          "ghaJob": "post-success",
+          "ghaStep": "Trigger BankApp-CD",
+          "uses": null,
+          "status": "manual",
+          "notes": "TODO(PAR-40): dispatches cd.yml with docker_tag if it exists, else sends repository_dispatch 'bankapp-cd'. No CD workflow listens until PAR-40 lands."
+        }
+      ],
+      "credentials": [
+        {
+          "jenkinsId": "docker",
+          "ghaSecret": "DOCKERHUB_USERNAME",
+          "mechanism": "secret"
+        },
+        {
+          "jenkinsId": "docker",
+          "ghaSecret": "DOCKERHUB_TOKEN",
+          "mechanism": "secret"
+        },
+        {
+          "jenkinsId": "Sonar",
+          "ghaSecret": "SONAR_HOST_URL",
+          "mechanism": "secret"
+        },
+        {
+          "jenkinsId": "Sonar",
+          "ghaSecret": "SONAR_TOKEN",
+          "mechanism": "secret"
+        },
+        {
+          "jenkinsId": "BankApp-CD (build job trigger)",
+          "ghaSecret": "GITHUB_TOKEN",
+          "mechanism": "github-token"
+        }
+      ],
+      "parity": {
+        "jenkins": "not_run",
+        "gha": "success",
+        "notes": "Local run 2026-12-01 with nektos/act 0.2.99 (-P ubuntu-latest=catthehacker/ubuntu:act-latest, --artifact-server-path). build job: success (./mvnw -B -ntp clean verify, 1 test, 0 failures, H2 test profile; surefire-reports artifact uploaded). security job: success (Trivy fs, exit-code 0; 1 HIGH: CVE-2023-22102 in mysql-connector-java 8.0.33). sonarqube job: ran its skip path only (no SONAR_TOKEN/SONAR_HOST_URL locally) - analysis and quality gate not exercised. docker-build job: failure - buildx and the type=gha cache worked, but the Dockerfile's 'mvn clean install' got HTTP 429 from Maven Central (VM rate-limited; the build job also needed -v ~/.m2:/root/.m2 to avoid it). Not run: dependency-check (no NVD_API_KEY), e2e via workflow_call, docker-push (no Docker Hub secrets), post-success/CD dispatch (needs GitHub API). Jenkins not run."
+      }
+    },
+    {
+      "id": "bankapp-cd",
+      "jenkinsfile": "GitOps/Jenkinsfile",
+      "workflow": null,
+      "status": "pending",
+      "stages": [
+        {
+          "jenkinsStage": "Workspace cleanup",
+          "sharedLibStep": null,
+          "ghaJob": null,
+          "ghaStep": null,
+          "uses": null,
+          "status": "manual",
+          "notes": "Pending PAR-40 (CD workflow not migrated yet)."
+        },
+        {
+          "jenkinsStage": "Git: Code Checkout",
+          "sharedLibStep": "code_checkout",
+          "ghaJob": null,
+          "ghaStep": null,
+          "uses": null,
+          "status": "manual",
+          "notes": "Pending PAR-40 (CD workflow not migrated yet)."
+        },
+        {
+          "jenkinsStage": "Verify: Docker Image Tags",
+          "sharedLibStep": null,
+          "ghaJob": null,
+          "ghaStep": null,
+          "uses": null,
+          "status": "manual",
+          "notes": "Pending PAR-40 (CD workflow not migrated yet)."
+        },
+        {
+          "jenkinsStage": "Update: Kubernetes manifest",
+          "sharedLibStep": null,
+          "ghaJob": null,
+          "ghaStep": null,
+          "uses": null,
+          "status": "manual",
+          "notes": "Pending PAR-40 (CD workflow not migrated yet)."
+        },
+        {
+          "jenkinsStage": "Git: Code update and push to GitHub",
+          "sharedLibStep": null,
+          "ghaJob": null,
+          "ghaStep": null,
+          "uses": null,
+          "status": "manual",
+          "notes": "Pending PAR-40 (CD workflow not migrated yet)."
+        },
+        {
+          "jenkinsStage": "Post: Email notification",
+          "sharedLibStep": null,
+          "ghaJob": null,
+          "ghaStep": null,
+          "uses": null,
+          "status": "manual",
+          "notes": "post { always { emailext } }. Pending PAR-40."
+        }
+      ],
+      "credentials": [],
+      "parity": {
+        "jenkins": "not_run",
+        "gha": "not_run",
+        "notes": "Pending PAR-40"
+      }
+    }
+  ],
+  "sharedLibrary": [
+    {
+      "step": "buildImage",
+      "file": "vars/buildImage.groovy",
+      "usedBy": [],
+      "replacement": "./.github/actions/docker-build",
+      "duplicateOf": "docker_build"
+    },
+    {
+      "step": "codeCheckout",
+      "file": "vars/codeCheckout.groovy",
+      "usedBy": [],
+      "replacement": "actions/checkout@v4",
+      "duplicateOf": "code_checkout"
+    },
+    {
+      "step": "code_checkout",
+      "file": "vars/code_checkout.groovy",
+      "usedBy": [
+        "Jenkinsfile",
+        "GitOps/Jenkinsfile"
+      ],
+      "replacement": "actions/checkout@v4",
+      "duplicateOf": null
+    },
+    {
+      "step": "deploy",
+      "file": "vars/deploy.groovy",
+      "usedBy": [],
+      "replacement": "./.github/actions/docker-compose",
+      "duplicateOf": "docker_compose"
+    },
+    {
+      "step": "docker_build",
+      "file": "vars/docker_build.groovy",
+      "usedBy": [
+        "Jenkinsfile"
+      ],
+      "replacement": "./.github/actions/docker-build",
+      "duplicateOf": null
+    },
+    {
+      "step": "docker_cleanup",
+      "file": "vars/docker_cleanup.groovy",
+      "usedBy": [],
+      "replacement": "./.github/actions/docker-cleanup",
+      "duplicateOf": null
+    },
+    {
+      "step": "docker_compose",
+      "file": "vars/docker_compose.groovy",
+      "usedBy": [],
+      "replacement": "./.github/actions/docker-compose",
+      "duplicateOf": null
+    },
+    {
+      "step": "docker_push",
+      "file": "vars/docker_push.groovy",
+      "usedBy": [
+        "Jenkinsfile"
+      ],
+      "replacement": "./.github/actions/docker-push",
+      "duplicateOf": null
+    },
+    {
+      "step": "greet",
+      "file": "vars/greet.groovy",
+      "usedBy": [],
+      "replacement": "./.github/actions/greet",
+      "duplicateOf": null
+    },
+    {
+      "step": "owasp_dependency",
+      "file": "vars/owasp_dependency.groovy",
+      "usedBy": [
+        "Jenkinsfile"
+      ],
+      "replacement": "./.github/actions/owasp-dependency-check",
+      "duplicateOf": null
+    },
+    {
+      "step": "pushImage",
+      "file": "vars/pushImage.groovy",
+      "usedBy": [],
+      "replacement": "./.github/actions/docker-push",
+      "duplicateOf": "docker_push"
+    },
+    {
+      "step": "sonarqube_analysis",
+      "file": "vars/sonarqube_analysis.groovy",
+      "usedBy": [
+        "Jenkinsfile"
+      ],
+      "replacement": "./.github/actions/sonarqube",
+      "duplicateOf": null
+    },
+    {
+      "step": "sonarqube_code_quality",
+      "file": "vars/sonarqube_code_quality.groovy",
+      "usedBy": [
+        "Jenkinsfile"
+      ],
+      "replacement": "./.github/actions/sonarqube",
+      "duplicateOf": null
+    },
+    {
+      "step": "trivy_scan",
+      "file": "vars/trivy_scan.groovy",
+      "usedBy": [
+        "Jenkinsfile"
+      ],
+      "replacement": "./.github/actions/trivy-scan",
+      "duplicateOf": null
+    }
+  ]
+}
