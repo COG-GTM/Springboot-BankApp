@@ -166,7 +166,7 @@ jobs:
   push:
     name: Push to Docker Hub
     needs: [security, dependency-check, sonarqube, docker, e2e]
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/DevOps'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
