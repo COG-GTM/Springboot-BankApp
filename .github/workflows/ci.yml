@@ -182,6 +182,11 @@ jobs:
           DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
         run: |
+          # Case-sensitive re-check: expression `==` in the job `if` ignores case.
+          if [ "$GITHUB_REF" != "refs/heads/DevOps" ]; then
+            echo "::error::Docker Hub push is only allowed from refs/heads/DevOps (got $GITHUB_REF)."
+            exit 1
+          fi
           if [ -n "$DOCKERHUB_USERNAME" ] && [ -n "$DOCKERHUB_TOKEN" ]; then
             echo "configured=true" >> "$GITHUB_OUTPUT"
           else
