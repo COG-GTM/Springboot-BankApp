@@ -104,10 +104,11 @@ public class AccountService implements UserDetailsService {
      * both days inclusive, oldest first.
      */
     public List<Transaction> getTransactionHistory(Account account, LocalDate from, LocalDate to) {
-        LocalDateTime start = from.atStartOfDay();
-        LocalDateTime end = to.plusDays(1).atStartOfDay();
         return transactionRepository.findByAccountId(account.getId()).stream()
-                .filter(t -> !t.getTimestamp().isBefore(start) && t.getTimestamp().isBefore(end))
+                .filter(t -> {
+                    LocalDate day = t.getTimestamp().toLocalDate();
+                    return !day.isBefore(from) && !day.isAfter(to);
+                })
                 .sorted(Comparator.comparing(Transaction::getTimestamp))
                 .collect(Collectors.toList());
     }

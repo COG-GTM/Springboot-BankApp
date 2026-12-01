@@ -109,6 +109,15 @@ class AccountServiceTest {
     }
 
     @Test
+    void openEndedRangeUpToLocalDateMaxReturnsTransactions() {
+        Transaction tx = txAt(LocalDateTime.of(2026, 11, 18, 12, 0));
+        when(transactionRepository.findByAccountId(1L)).thenReturn(Arrays.asList(tx));
+
+        assertEquals(Arrays.asList(tx),
+                accountService.getTransactionHistory(account, LocalDate.of(2026, 1, 1), LocalDate.MAX));
+    }
+
+    @Test
     void depositRejectsNegativeAmount() {
         assertThrows(RuntimeException.class, () -> accountService.deposit(account, new BigDecimal("-50.00")));
 
