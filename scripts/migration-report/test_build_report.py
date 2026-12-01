@@ -178,6 +178,8 @@ class ValidationTest(unittest.TestCase):
         data = load_map()
         data["pipelines"][0]["extra"] = 1
         self.assertEqual(br.validate(data), ["$.pipelines[0]: unknown field 'extra' ignored"])
+        data["pipelines"][0]["\x1b[2Jx"] = 1
+        self.assertNotIn("\x1b", "".join(br.validate(data)))
 
 
 class CliTest(unittest.TestCase):

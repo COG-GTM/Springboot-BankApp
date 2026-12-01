@@ -64,7 +64,7 @@ def _check_object(obj, fields, path, warnings):
             raise ValidationError("%s.%s: expected %s, got %r" % (path, name, kind, obj[name]))
     for name in obj:
         if name not in fields:
-            warnings.append("%s: unknown field '%s' ignored" % (path, name))
+            warnings.append("%s: unknown field %r ignored" % (path, name))  # %r escapes control chars
 
 
 def _check_enum(value, allowed, path):
