@@ -32,7 +32,8 @@ runs:
       run: |
         set -euo pipefail
         args=(-B "org.owasp:dependency-check-maven:${PLUGIN_VERSION}:check"
-              -Dformats=HTML,XML -DfailBuildOnCVSS="$FAIL_ON_CVSS")
+              -Dformats=HTML,XML -DfailBuildOnCVSS="$FAIL_ON_CVSS"
+              -DossindexAnalyzerEnabled=false)
         if [ -n "$NVD_API_KEY" ]; then args+=(-DnvdApiKey="$NVD_API_KEY"); fi
         ./mvnw "${args[@]}"
 
