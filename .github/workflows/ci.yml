@@ -88,7 +88,10 @@ jobs:
           key: dependency-check-data-${{ github.run_id }}
           restore-keys: dependency-check-data-
 
+      # Without NVD_API_KEY the NVD API rate-limits the database download (HTTP 429),
+      # so the scan is advisory until the secret is configured.
       - name: OWASP dependency check
+        continue-on-error: ${{ secrets.NVD_API_KEY == '' }}
         uses: ./.github/actions/owasp-dependency-check
         with:
           nvd-api-key: ${{ secrets.NVD_API_KEY }}
@@ -188,6 +191,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Fetch dependency-check report
+        continue-on-error: true # absent when the advisory scan could not build its NVD database
         uses: actions/download-artifact@v4
         with:
           name: dependency-check-report

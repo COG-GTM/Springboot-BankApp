@@ -43,7 +43,7 @@
           "ghaStep": "OWASP dependency check",
           "uses": "./.github/actions/owasp-dependency-check",
           "status": "migrated",
-          "notes": "Dependency-Check CLI image (--scan ./); dependencyCheckPublisher replaced by an uploaded XML/HTML artifact. Optional NVD_API_KEY secret."
+          "notes": "Dependency-Check CLI image (--scan ./, same scope as Jenkins); dependencyCheckPublisher replaced by an uploaded XML/HTML artifact. Needs NVD_API_KEY: without it the NVD API rate-limits the database download (HTTP 429), so the step is advisory (continue-on-error) until the secret is set."
         },
         {
           "jenkinsStage": "SonarQube: Code Analysis",
