@@ -61,7 +61,7 @@
           "ghaStep": "SonarQube code analysis and quality gate",
           "uses": "./.github/actions/sonarqube",
           "status": "migrated",
-          "notes": "SonarSource/sonarqube-quality-gate-action, 60 s timeout, non-blocking like abortPipeline: false. Gap vs Jenkins: the action reports a timeout as FAILED, so a missing verdict is also non-blocking, whereas the Jenkins timeout() aborted; set abort-on-quality-gate-failure to block on both."
+          "notes": "SonarSource/sonarqube-quality-gate-action, 60 s timeout. A FAILED verdict is non-blocking like abortPipeline: false; no verdict within the timeout fails the job, like the Jenkins timeout()."
         },
         {
           "jenkinsStage": "Docker: Build Images",
