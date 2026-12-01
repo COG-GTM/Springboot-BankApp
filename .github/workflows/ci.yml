@@ -192,6 +192,8 @@ jobs:
     steps:
       - name: Code checkout
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Fetch dependency-check report
         continue-on-error: true # absent when the advisory scan could not build its NVD database
