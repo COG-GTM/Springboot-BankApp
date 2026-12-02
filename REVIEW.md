@@ -8,6 +8,7 @@ This app moves customer money. Review changes with that in mind.
 - Limits (daily transfer limits, minimums, fees) must match what the UI tells the customer, including at the exact boundary value.
 
 ## Security
+Apply every rule in `SECURITY.md` (secure coding standards) and cite the rule when a finding violates it.
 - User-supplied text (usernames, memos, descriptions) must never be rendered with `th:utext`; use `th:text`.
 - Controllers must only act on the account of the authenticated user.
 
