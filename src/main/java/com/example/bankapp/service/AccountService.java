@@ -14,6 +14,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.Collection;
@@ -21,6 +22,8 @@ import java.util.List;
 
 @Service
 public class AccountService implements UserDetailsService {
+
+    public static final BigDecimal DAILY_TRANSFER_LIMIT = new BigDecimal("5000.00");
 
     @Autowired
     PasswordEncoder passwordEncoder;
@@ -101,8 +104,17 @@ public class AccountService implements UserDetailsService {
     }
 
     public void transferAmount(Account fromAccount, String toUsername, BigDecimal amount) {
+        transferAmount(fromAccount, toUsername, amount, null);
+    }
+
+    public void transferAmount(Account fromAccount, String toUsername, BigDecimal amount, String memo) {
         if (fromAccount.getBalance().compareTo(amount) < 0) {
             throw new RuntimeException("Insufficient funds");
+        }
+
+        BigDecimal sentToday = getTransferredToday(fromAccount);
+        if (sentToday.add(amount).compareTo(DAILY_TRANSFER_LIMIT) >= 0) {
+            throw new RuntimeException("Daily transfer limit of $" + DAILY_TRANSFER_LIMIT + " exceeded");
         }
 
         Account toAccount = accountRepository.findByUsername(toUsername)
@@ -121,7 +133,8 @@ public class AccountService implements UserDetailsService {
                 amount,
                 "Transfer Out to " + toAccount.getUsername(),
                 LocalDateTime.now(),
-                fromAccount
+                fromAccount,
+                memo
         );
         transactionRepository.save(debitTransaction);
 
@@ -129,9 +142,19 @@ public class AccountService implements UserDetailsService {
                 amount,
                 "Transfer In from " + fromAccount.getUsername(),
                 LocalDateTime.now(),
-                toAccount
+                toAccount,
+                memo
         );
         transactionRepository.save(creditTransaction);
+    }
+
+    public BigDecimal getTransferredToday(Account account) {
+        LocalDateTime startOfDay = LocalDate.now().atStartOfDay();
+        return transactionRepository.findByAccountId(account.getId()).stream()
+                .filter(t -> t.getType().contains("Transfer"))
+                .filter(t -> t.getTimestamp().isAfter(startOfDay))
+                .map(Transaction::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
 }

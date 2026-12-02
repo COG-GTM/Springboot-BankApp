@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
-    <title>Register - Wells Fargo</title>
+    <title>Register - Liberty Mutual</title>
     <link href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css" rel="stylesheet">
     <style>
         body {
-            font-family: 'Times New Roman', Georgia, serif;
-            background-color: #F7F3E9;
-            color: #2E2A2B;
+            font-family: 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+            background-color: #F5F5F5;
+            color: #1A1446;
             margin: 0;
             padding: 0;
             height: 100vh;
@@ -17,12 +17,12 @@
         }
 
         .navbar-custom {
-            background-color: #7A1216;
+            background-color: #1A1446;
             position: fixed;
             top: 0;
             width: 100%;
             z-index: 1000;
-            border-bottom: 2px solid #B08D57;
+            border-bottom: 2px solid #FFD000;
         }
 
         .navbar-custom a {
@@ -37,43 +37,45 @@
             max-width: 460px;
             padding: 28px;
             background-color: #FFFFFF;
-            border-radius: 0;
-            border: 1px solid #B08D57;
-            box-shadow: none;
+            border-radius: 8px;
+            border: 1px solid #E0E0E6;
+            border-top: 4px solid #FFD000;
+            box-shadow: 0 2px 8px rgba(26, 20, 70, 0.08);
             position: relative;
             text-align: left;
         }
 
         .container h2 {
-            color: #2E2A2B;
+            color: #1A1446;
             margin-bottom: 18px;
         }
 
         .form-group label {
-            color: #3A2F2F;
+            color: #343741;
             text-align: left;
             display: block;
         }
 
         .form-group input {
-            border: 1px solid #B08D57;
+            border: 1px solid #8F8F9A;
             background-color: #FFFFFF;
-            color: #2E2A2B;
+            color: #1A1446;
         }
 
         .btn {
-            background-color: #D71921;
-            border: 1px solid #7A1216;
-            color: #FFFFFF;
+            background-color: #FFD000;
+            border: 1px solid #FFD000;
+            color: #1A1446;
+            font-weight: 600;
             transition: background-color 0.2s ease;
         }
 
         .btn:hover {
-            background-color: #B5151C;
+            background-color: #E6BC00;
         }
 
         .custom-link {
-            color: #7A1216;
+            color: #1A1446;
             text-decoration: none;
             font-weight: bold;
         }
@@ -83,7 +85,7 @@
         }
 
         .footer {
-            background-color: #7A1216;
+            background-color: #1A1446;
             color: #FFFFFF;
             padding: 12px 0;
             font-size: 13px;
@@ -91,15 +93,23 @@
             bottom: 0;
             width: 100%;
             text-align: center;
-            border-top: 2px solid #B08D57;
+            border-top: 2px solid #FFD000;
+        }
+        .footer .custom-link {
+            color: #FFD000;
         }
     </style>
 </head>
 <body>
 <nav class="navbar navbar-expand-lg navbar-custom">
     <a class="navbar-brand d-flex align-items-center" href="#">
-        <img src="/images/wells-fargo-logo.png" alt="Wells Fargo" style="height:28px;margin-right:10px;">
-        Wells Fargo
+        <svg viewBox="0 0 40 40" role="img" aria-label="Liberty Mutual" style="height:32px;width:32px;margin-right:10px;">
+            <rect width="40" height="40" rx="8" fill="#FFD000"/>
+            <path d="M20 6l2.2 4.6 5-.8-3.6 3.6 2.3 4.5L20 15.6l-5.9 2.3 2.3-4.5-3.6-3.6 5 .8z" fill="#1A1446"/>
+            <rect x="17" y="19" width="6" height="15" rx="1.5" fill="#1A1446"/>
+            <rect x="13" y="32" width="14" height="3" rx="1.5" fill="#1A1446"/>
+        </svg>
+        Liberty Mutual
     </a>
 </nav>
 
@@ -124,7 +134,7 @@
 </div>
 
 <footer class="footer">
-    <p>&copy; 2024 Wells Fargo Bank, N.A. All rights reserved. | <a href="#" class="custom-link">Privacy Policy</a> | <a href="#" class="custom-link">Terms of Service</a></p>
+    <p>&copy; 2024 Liberty Mutual Insurance All rights reserved. | <a href="#" class="custom-link">Privacy Policy</a> | <a href="#" class="custom-link">Terms of Service</a></p>
 </footer>
 
 </body>

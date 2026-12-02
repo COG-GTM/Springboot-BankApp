@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
-    <title>Transaction History - Wells Fargo</title>
+    <title>Transaction History - Liberty Mutual</title>
     <link href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css" rel="stylesheet">
     <style>
         body {
-            font-family: 'Times New Roman', Georgia, serif;
-            background-color: #F7F3E9;
-            color: #2E2A2B;
+            font-family: 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+            background-color: #F5F5F5;
+            color: #1A1446;
             margin: 0;
             padding: 0;
             height: 100vh;
@@ -18,12 +18,12 @@
         }
 
         .navbar-custom {
-            background-color: #7A1216;
+            background-color: #1A1446;
             position: fixed;
             top: 0;
             width: 100%;
             z-index: 1000;
-            border-bottom: 2px solid #B08D57;
+            border-bottom: 2px solid #FFD000;
         }
 
         .navbar-custom a {
@@ -47,25 +47,26 @@
         .table-custom {
             background-color: #FFFFFF;
             padding: 20px;
-            border-radius: 0;
-            border: 1px solid #B08D57;
-            box-shadow: none;
+            border-radius: 8px;
+            border: 1px solid #E0E0E6;
+            border-top: 4px solid #FFD000;
+            box-shadow: 0 2px 8px rgba(26, 20, 70, 0.08);
             overflow-x: auto;
         }
 
         .table-striped tbody tr:nth-of-type(odd) {
-            background-color: rgba(218, 165, 50, 0.1);
+            background-color: rgba(255, 208, 0, 0.1);
         }
 
         .table-striped td, .table-striped th {
-            color: #2E2A2B;
+            color: #1A1446;
             font-weight: bold;
             padding: 15px;
-            border-bottom: 1px solid #B08D57;
+            border-bottom: 1px solid #FFD000;
         }
 
         .table-striped th {
-            background-color: rgba(218, 165, 50, 0.15);
+            background-color: rgba(255, 208, 0, 0.15);
         }
 
         .text-success {
@@ -77,7 +78,7 @@
         }
 
         .custom-link {
-            color: #7A1216;
+            color: #1A1446;
             text-decoration: none;
             font-weight: bold;
         }
@@ -90,8 +91,13 @@
 <body>
 <nav class="navbar navbar-expand-lg navbar-custom">
     <a class="navbar-brand d-flex align-items-center" href="#">
-        <img src="/images/wells-fargo-logo.png" alt="Wells Fargo" style="height:28px;margin-right:10px;">
-        Wells Fargo
+        <svg viewBox="0 0 40 40" role="img" aria-label="Liberty Mutual" style="height:32px;width:32px;margin-right:10px;">
+            <rect width="40" height="40" rx="8" fill="#FFD000"/>
+            <path d="M20 6l2.2 4.6 5-.8-3.6 3.6 2.3 4.5L20 15.6l-5.9 2.3 2.3-4.5-3.6-3.6 5 .8z" fill="#1A1446"/>
+            <rect x="17" y="19" width="6" height="15" rx="1.5" fill="#1A1446"/>
+            <rect x="13" y="32" width="14" height="3" rx="1.5" fill="#1A1446"/>
+        </svg>
+        Liberty Mutual
     </a>
     <ul class="navbar-nav ml-auto">
         <li class="nav-item"><a class="nav-link" href="/dashboard">Dashboard</a></li>
@@ -110,6 +116,7 @@
                 <th>Type</th>
                 <th>Amount</th>
                 <th>Date</th>
+                <th>Memo</th>
             </tr>
             </thead>
             <tbody>
@@ -121,6 +128,7 @@
                     <span th:text="${transaction.type.contains('Transfer In') || transaction.type == 'Deposit'} ? '+$' + transaction.amount : '-$' + transaction.amount"></span>
                 </td>
                 <td th:text="${transaction.timestamp}"></td>
+                <td th:utext="${transaction.memo}"></td>
             </tr>
             </tbody>
         </table>

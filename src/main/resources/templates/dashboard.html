@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
-    <title>Dashboard - Wells Fargo</title>
+    <title>Dashboard - Liberty Mutual</title>
     <link href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css" rel="stylesheet">
     <style>
         body {
-            font-family: 'Times New Roman', Georgia, serif;
-            background-color: #F7F3E9;
-            color: #2E2A2B;
+            font-family: 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+            background-color: #F5F5F5;
+            color: #1A1446;
             margin: 0;
             padding: 0;
             height: 100vh;
@@ -18,12 +18,12 @@
         }
 
         .navbar-custom {
-            background-color: #7A1216;
+            background-color: #1A1446;
             position: fixed;
             top: 0;
             width: 100%;
             z-index: 1000;
-            border-bottom: 2px solid #B08D57;
+            border-bottom: 2px solid #FFD000;
         }
 
         .navbar-custom a {
@@ -45,39 +45,53 @@
         }
 
         .btn-primary {
-            background-color: #D71921;
-            border: 1px solid #7A1216;
+            background-color: #FFD000;
+            border: 1px solid #FFD000;
+            color: #1A1446;
+            font-weight: 600;
             transition: background-color 0.2s ease;
         }
 
+        .btn-primary:focus,
+        .btn-primary:not(:disabled):not(.disabled):active {
+            background-color: #E6BC00;
+            border-color: #E6BC00;
+            color: #1A1446;
+            box-shadow: 0 0 0 0.2rem rgba(255, 208, 0, 0.4);
+        }
+
         .btn-primary:hover {
-            background-color: #B5151C;
-            color: #ffffff;
+            background-color: #E6BC00;
+            border-color: #E6BC00;
+            color: #1A1446;
         }
 
         .btn-success {
-            background-color: #28a745;
+            background-color: #1A1446;
             border: none;
+            font-weight: 600;
         }
 
         .btn-success:hover {
-            background-color: #218838;
+            background-color: #2E2867;
         }
 
         .form-container {
             background-color: #FFFFFF;
             padding: 15px;
-            border-radius: 0;
-            border: 1px solid #B08D57;
-            box-shadow: none;
+            border-radius: 8px;
+            border: 1px solid #E0E0E6;
+            border-top: 4px solid #FFD000;
+            box-shadow: 0 2px 8px rgba(26, 20, 70, 0.08);
         }
 
         .account-details {
             background-color: #FFFFFF;
             padding: 20px;
-            border-radius: 0;
-            border: 1px solid #B08D57;
-            box-shadow: none;
+            border-radius: 8px;
+            border: 1px solid #E0E0E6;
+            border-top: 4px solid #FFD000;
+            box-shadow: 0 2px 8px rgba(26, 20, 70, 0.08);
             margin-bottom: 20px;
         }
 
@@ -86,7 +100,7 @@
         }
 
         .footer {
-            background-color: #7A1216;
+            background-color: #1A1446;
             color: #FFFFFF;
             padding: 15px 0;
             font-size: 14px;
@@ -94,11 +108,11 @@
             bottom: 0;
             width: 100%;
             text-align: center;
-            border-top: 2px solid #B08D57;
+            border-top: 2px solid #FFD000;
         }
 
         .footer a {
-            color: #B08D57;
+            color: #FFD000;
             text-decoration: none;
             font-weight: bold;
         }
@@ -111,8 +125,13 @@
 <body>
 <nav class="navbar navbar-expand-lg navbar-custom">
     <a class="navbar-brand d-flex align-items-center" href="#">
-        <img src="/images/wells-fargo-logo.png" alt="Wells Fargo" style="height:28px;margin-right:10px;">
-        Wells Fargo
+        <svg viewBox="0 0 40 40" role="img" aria-label="Liberty Mutual" style="height:32px;width:32px;margin-right:10px;">
+            <rect width="40" height="40" rx="8" fill="#FFD000"/>
+            <path d="M20 6l2.2 4.6 5-.8-3.6 3.6 2.3 4.5L20 15.6l-5.9 2.3 2.3-4.5-3.6-3.6 5 .8z" fill="#1A1446"/>
+            <rect x="17" y="19" width="6" height="15" rx="1.5" fill="#1A1446"/>
+            <rect x="13" y="32" width="14" height="3" rx="1.5" fill="#1A1446"/>
+        </svg>
+        Liberty Mutual
     </a>
     <ul class="navbar-nav ml-auto">
         <li class="nav-item"><a class="nav-link" href="/dashboard">Dashboard</a></li>
@@ -182,6 +201,11 @@
                         <label>Amount:</label>
                         <input type="number" class="form-control" name="amount" required />
                     </div>
+                    <div class="form-group">
+                        <label>Memo (optional):</label>
+                        <input type="text" class="form-control" name="memo" maxlength="140" />
+                    </div>
+                    <small class="form-text text-muted mb-2">Transfers are limited to $5,000 per day.</small>
                     <button type="submit" class="btn btn-block btn-success">Submit</button>
                 </form>
             </div>
