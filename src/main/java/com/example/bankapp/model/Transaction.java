@@ -13,6 +13,7 @@ public class Transaction {
     private BigDecimal amount;
     private String type;
     private LocalDateTime timestamp;
+    private String memo;
 
     @ManyToOne
     @JoinColumn(name = "account_id")
@@ -27,6 +28,11 @@ public class Transaction {
         this.type = type;
         this.timestamp = timestamp;
         this.account = account;
+    }
+
+    public Transaction(BigDecimal amount, String type, LocalDateTime timestamp, Account account, String memo) {
+        this(amount, type, timestamp, account);
+        this.memo = memo;
     }
 
     public Long getId() {
@@ -67,5 +73,13 @@ public class Transaction {
 
     public void setAccount(Account account) {
         this.account = account;
+    }
+
+    public String getMemo() {
+        return memo;
+    }
+
+    public void setMemo(String memo) {
+        this.memo = memo;
     }
 }
