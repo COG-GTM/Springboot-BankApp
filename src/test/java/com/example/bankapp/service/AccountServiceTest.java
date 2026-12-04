@@ -7,6 +7,8 @@ import com.example.bankapp.repository.TransactionRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -98,28 +100,31 @@ class AccountServiceTest {
         assertEquals(List.of(firstMinute, lastMinute), result);
     }
 
-    @Test
-    void withdrawRejectsNegativeAmount() {
-        assertThrows(RuntimeException.class, () -> accountService.withdraw(alice, new BigDecimal("-50.00")));
+    @ParameterizedTest
+    @ValueSource(strings = {"-50.00", "0"})
+    void withdrawRejectsNonPositiveAmount(String amount) {
+        assertThrows(RuntimeException.class, () -> accountService.withdraw(alice, new BigDecimal(amount)));
 
         assertEquals(0, alice.getBalance().compareTo(new BigDecimal("100.00")));
         verify(accountRepository, never()).save(any());
     }
 
-    @Test
-    void depositRejectsNegativeAmount() {
-        assertThrows(RuntimeException.class, () -> accountService.deposit(alice, new BigDecimal("-50.00")));
+    @ParameterizedTest
+    @ValueSource(strings = {"-50.00", "0"})
+    void depositRejectsNonPositiveAmount(String amount) {
+        assertThrows(RuntimeException.class, () -> accountService.deposit(alice, new BigDecimal(amount)));
 
         assertEquals(0, alice.getBalance().compareTo(new BigDecimal("100.00")));
         verify(accountRepository, never()).save(any());
     }
 
-    @Test
-    void transferRejectsNegativeAmount() {
+    @ParameterizedTest
+    @ValueSource(strings = {"-50.00", "0"})
+    void transferRejectsNonPositiveAmount(String amount) {
         Account bob = account(2L, "bob", "500.00");
         lenient().when(accountRepository.findByUsername("bob")).thenReturn(Optional.of(bob));
 
-        assertThrows(RuntimeException.class, () -> accountService.transferAmount(alice, "bob", new BigDecimal("-500.00")));
+        assertThrows(RuntimeException.class, () -> accountService.transferAmount(alice, "bob", new BigDecimal(amount)));
 
         assertEquals(0, alice.getBalance().compareTo(new BigDecimal("100.00")));
         assertEquals(0, bob.getBalance().compareTo(new BigDecimal("500.00")));
