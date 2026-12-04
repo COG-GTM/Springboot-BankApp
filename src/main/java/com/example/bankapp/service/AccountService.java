@@ -53,7 +53,7 @@ public class AccountService implements UserDetailsService {
 
     public void deposit(Account account, BigDecimal amount) {
         if (amount.signum() <= 0) {
-            throw new RuntimeException("Amount must be greater than zero");
+            throw new IllegalArgumentException("Amount must be greater than zero");
         }
         account.setBalance(account.getBalance().add(amount));
         accountRepository.save(account);
@@ -76,7 +76,7 @@ public class AccountService implements UserDetailsService {
 
     public void withdraw(Account account, BigDecimal amount) {
         if (amount.signum() <= 0) {
-            throw new RuntimeException("Amount must be greater than zero");
+            throw new IllegalArgumentException("Amount must be greater than zero");
         }
         if (!hasSufficientFunds(account, amount)) {
             throw new RuntimeException("Insufficient funds");
@@ -129,7 +129,7 @@ public class AccountService implements UserDetailsService {
 
     public void transferAmount(Account fromAccount, String toUsername, BigDecimal amount) {
         if (amount.signum() <= 0) {
-            throw new RuntimeException("Amount must be greater than zero");
+            throw new IllegalArgumentException("Amount must be greater than zero");
         }
         if (!hasSufficientFunds(fromAccount, amount)) {
             throw new RuntimeException("Insufficient funds");

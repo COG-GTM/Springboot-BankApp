@@ -17,6 +17,7 @@ import java.math.BigDecimal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.when;
 
@@ -41,7 +42,7 @@ class BankControllerTest {
         alice.setUsername("alice");
         BigDecimal amount = new BigDecimal("-20");
         when(accountService.findAccountByUsername("alice")).thenReturn(alice);
-        doThrow(new RuntimeException("Amount must be greater than zero")).when(accountService).deposit(alice, amount);
+        doThrow(new IllegalArgumentException("Amount must be greater than zero")).when(accountService).deposit(alice, amount);
         Model model = new ExtendedModelMap();
 
         String view = bankController.deposit(amount, model);
@@ -49,5 +50,19 @@ class BankControllerTest {
         assertEquals("dashboard", view);
         assertEquals("Amount must be greater than zero", model.getAttribute("error"));
         assertSame(alice, model.getAttribute("account"));
+    }
+
+    @Test
+    void depositPersistenceFailureIsNotShownOnDashboard() {
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken("alice", "pw"));
+        Account alice = new Account();
+        alice.setUsername("alice");
+        BigDecimal amount = new BigDecimal("20");
+        when(accountService.findAccountByUsername("alice")).thenReturn(alice);
+        doThrow(new IllegalStateException("could not execute statement [insert into account ...]")).when(accountService).deposit(alice, amount);
+        Model model = new ExtendedModelMap();
+
+        assertThrows(IllegalStateException.class, () -> bankController.deposit(amount, model));
+        assertEquals(null, model.getAttribute("error"));
     }
 }

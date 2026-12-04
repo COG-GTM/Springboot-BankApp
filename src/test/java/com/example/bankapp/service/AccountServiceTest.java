@@ -112,7 +112,7 @@ class AccountServiceTest {
     @ParameterizedTest
     @ValueSource(strings = {"-50.00", "0"})
     void depositRejectsNonPositiveAmount(String amount) {
-        assertThrows(RuntimeException.class, () -> accountService.deposit(alice, new BigDecimal(amount)));
+        assertThrows(IllegalArgumentException.class, () -> accountService.deposit(alice, new BigDecimal(amount)));
 
         assertEquals(0, alice.getBalance().compareTo(new BigDecimal("100.00")));
         verify(accountRepository, never()).save(any());
