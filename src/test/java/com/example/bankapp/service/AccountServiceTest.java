@@ -94,11 +94,18 @@ class AccountServiceTest {
     void transferToSelfDoesNotChangeBalance() {
         Account alice = accountWithBalance("alice", "100.00");
 
-        try {
-            accountService.transferAmount(alice, "alice", new BigDecimal("40.00"));
-        } catch (RuntimeException ignored) {
-            // rejecting a self-transfer is also acceptable
-        }
+        assertThatThrownBy(() -> accountService.transferAmount(alice, "alice", new BigDecimal("40.00")))
+                .hasMessage("Cannot transfer to your own account");
+
+        assertThat(balanceOf("alice")).isEqualByComparingTo("100.00");
+    }
+
+    @Test
+    void transferToSelfWithDifferentlyCasedUsernameIsRejected() {
+        Account alice = accountWithBalance("alice", "100.00");
+
+        assertThatThrownBy(() -> accountService.transferAmount(alice, "ALICE", new BigDecimal("40.00")))
+                .hasMessage("Cannot transfer to your own account");
 
         assertThat(balanceOf("alice")).isEqualByComparingTo("100.00");
     }
