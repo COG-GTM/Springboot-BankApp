@@ -91,6 +91,17 @@ class AccountServiceTest {
     }
 
     @Test
+    void transactionHistoryRangeAcceptsMaxEndDate() {
+        Account alice = accountWithBalance("alice", "0.00");
+        LocalDate from = LocalDate.of(2026, 3, 1);
+        transactionRepository.save(new Transaction(new BigDecimal("10"), "Deposit", from.atTime(9, 0), alice));
+
+        List<Transaction> history = accountService.getTransactionHistory(alice, from, LocalDate.MAX);
+
+        assertThat(history).extracting(Transaction::getTimestamp).containsExactly(from.atTime(9, 0));
+    }
+
+    @Test
     void transferToSelfDoesNotChangeBalance() {
         Account alice = accountWithBalance("alice", "100.00");
 
