@@ -66,7 +66,8 @@ and update both `seed.sql` and `seededPassword` in `cypress.config.js`.
 ## Running locally
 
 Requirements: Docker with the Compose v2 plugin (`docker compose`, 2.24 or newer), Node 20+,
-and the usual Cypress system libraries (already present on Ubuntu desktop
+`curl` (`stack:up` polls `/login` with it; a clean Ubuntu install may not have it:
+`sudo apt install curl`), and the usual Cypress system libraries (already present on Ubuntu desktop
 images; see <https://docs.cypress.io/app/get-started/install-cypress#Linux-Prerequisites>).
 
 ```bash
@@ -132,6 +133,6 @@ from the run's *Summary* page.
 
 **Jenkins** (`Jenkinsfile`, stage `E2E: Cypress smoke suite`) runs between the
 image build and the Docker Hub push so a failing suite blocks the push. The
-agent needs Docker Compose v2, Node 20+ and the Cypress Linux prerequisites.
+agent needs Docker Compose v2, Node 20+, `curl` and the Cypress Linux prerequisites.
 Screenshots, videos and `e2e/stack.log` are archived with `archiveArtifacts`
 when the stage fails; the stack is torn down in `post { always }` either way.
