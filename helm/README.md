@@ -14,7 +14,7 @@ chmod 700 get_helm.sh
         helm upgrade --install ingress-nginx ingress-nginx \
             --repo https://kubernetes.github.io/ingress-nginx \
             --version 4.15.1 --namespace ingress-nginx --create-namespace \
-            -f kubernetes/ingress-nginx-tls-values.yaml   # TLS 1.3 + post-quantum key exchange
+            -f ../kubernetes/ingress-nginx-tls-values.yaml   # TLS 1.3 + post-quantum key exchange
     ```
 - Metrics Server for HPA
     ```bash
