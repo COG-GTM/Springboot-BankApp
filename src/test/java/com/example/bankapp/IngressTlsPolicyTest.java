@@ -51,8 +51,8 @@ class IngressTlsPolicyTest {
 		String[] tuples = ((String) config.get("ssl-ecdh-curve")).split("/");
 		assertEquals(2, tuples.length, "hybrids and classical P-384 must be separate preference tuples");
 		List<String> hybrids = Arrays.asList(tuples[0].split(":"));
-		assertEquals("SecP384r1MLKEM1024", hybrids.get(0), "CNSA 2.0 hybrid ML-KEM-1024 group must be preferred");
-		assertTrue(hybrids.stream().allMatch(g -> g.contains("MLKEM")), "first tuple must be ML-KEM hybrids only, got " + hybrids);
+		assertEquals(List.of("SecP384r1MLKEM1024", "X25519MLKEM768"), hybrids,
+				"CNSA 2.0 ML-KEM-1024 hybrid first, then the browser ML-KEM-768 hybrid");
 		assertEquals("secp384r1", tuples[1], "only P-384 is allowed as the classical fallback");
 
 		assertEquals("ssl_conf_command Ciphersuites TLS_AES_256_GCM_SHA384;", config.get("http-snippet"));
