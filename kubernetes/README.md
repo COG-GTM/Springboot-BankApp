@@ -145,9 +145,11 @@ argocd app list
 ```bash
 helm repo add ingress-nginx https://kubernetes.github.io/ingress-nginx
 helm repo update
-helm install ingress-nginx ingress-nginx/ingress-nginx \
-  --namespace ingress-nginx --create-namespace
+helm upgrade --install ingress-nginx ingress-nginx/ingress-nginx --version 4.15.1 \
+  --namespace ingress-nginx --create-namespace \
+  -f kubernetes/ingress-nginx-tls-values.yaml
 ```
+`kubernetes/ingress-nginx-tls-values.yaml` restricts the controller to TLS 1.3 with hybrid post-quantum key exchange (ML-KEM-1024 + P-384, X25519 + ML-KEM-768, then P-384) and `TLS_AES_256_GCM_SHA384`. Keep the `-f` on every upgrade.
 
 ### **Verify Installation**
 Check if the NGINX Ingress Controller pods are running:
@@ -170,7 +172,7 @@ Point your domain (`junoon.trainwithshubham.com`) to the external IP of the NGIN
 
 ### **Install Cert-Manager**
 ```bash
-kubectl apply -f https://github.com/cert-manager/cert-manager/releases/download/v1.13.1/cert-manager.yaml
+kubectl apply -f https://github.com/cert-manager/cert-manager/releases/download/v1.21.3/cert-manager.yaml
 ```
 
 ### **Create Let's Encrypt ClusterIssuer**
@@ -197,7 +199,7 @@ kubectl apply -f letsencrypt-clusterissuer.yaml
 ```
 
 ### **Update Ingress with TLS Configuration**
-- Modify your Ingress to include TLS and reference the `letsencrypt-prod` ClusterIssuer.
+- Modify your Ingress to include TLS and reference the `letsencrypt-prod` ClusterIssuer (see `kubernetes/bankapp-ingress.yml`, whose `cert-manager.io/private-key-*` annotations request an ECDSA P-384 key instead of the default RSA-2048).
 - Apply the updated Ingress:
 ```bash
 kubectl apply -f <your-ingress-file>
