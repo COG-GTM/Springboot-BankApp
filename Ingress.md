@@ -1,5 +1,7 @@
 # Nginx Ingress Controller 
 
+> TLS hardening (TLS 1.3 only, ML-KEM/P-384 key exchange) lives in `kubernetes/ingress-nginx-tls-values.yaml` and needs the Helm install in `kubernetes/README.md`; the static manifest below does not apply it.
+
 1)  Apply the Required RBAC (Role-Based Access Control) and Service Account
   
   - Create a service account for the NGINX Ingress Controller and assign it the necessary permissions.
