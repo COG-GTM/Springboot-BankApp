@@ -96,6 +96,16 @@ class AccountServiceTest {
     }
 
     @Test
+    void transactionHistoryAcceptsMaxEndDate() {
+        Transaction t = new Transaction(BigDecimal.ONE, "Deposit", LocalDateTime.of(2026, 12, 1, 9, 0), account);
+        when(transactionRepository.findByAccountId(1L)).thenReturn(List.of(t));
+
+        List<Transaction> result = accountService.getTransactionHistory(account, LocalDate.of(2026, 1, 1), LocalDate.MAX);
+
+        assertEquals(List.of(t), result);
+    }
+
+    @Test
     void loadUserByUsernameThrowsUsernameNotFoundForUnknownUser() {
         when(accountRepository.findByUsername("ghost")).thenReturn(Optional.empty());
 
