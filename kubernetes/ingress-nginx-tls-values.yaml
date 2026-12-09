@@ -11,8 +11,10 @@ controller:
     # TLS 1.3 only (NSA PP-26-4956 / CNSA 2.0).
     ssl-protocols: "TLSv1.3"
     # Hybrid post-quantum key exchange first: ML-KEM-1024 + P-384 (CNSA 2.0),
-    # then X25519 + ML-KEM-768 (what current browsers send), then classical P-384.
-    ssl-ecdh-curve: "SecP384r1MLKEM1024:X25519MLKEM768:secp384r1"
+    # then X25519 + ML-KEM-768 (what current browsers send). "/" starts a lower-priority
+    # tuple (OpenSSL 3.5): a client that supports a hybrid but only sent a P-384 key share
+    # gets a HelloRetryRequest for the hybrid instead of falling back to classical P-384.
+    ssl-ecdh-curve: "SecP384r1MLKEM1024:X25519MLKEM768/secp384r1"
     # TLS 1.3 suites are not covered by ssl-ciphers; restrict them to AES-256-GCM-SHA384.
     http-snippet: "ssl_conf_command Ciphersuites TLS_AES_256_GCM_SHA384;"
     # Only used if TLS 1.2 is ever re-enabled: CNSA suites (AES-256-GCM, SHA-384, ECDHE).
