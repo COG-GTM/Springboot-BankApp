@@ -22,8 +22,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 @WebMvcTest(BankController.class)
 @Import(SecurityConfig.class)
@@ -49,7 +51,9 @@ class BankControllerAmountValidationTest {
     @ValueSource(strings = {"-500", "0"})
     void transferRejectsNonPositiveAmount(String amount) throws Exception {
         mockMvc.perform(post("/transfer").param("toUsername", "bob").param("amount", amount))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isOk())
+                .andExpect(view().name("dashboard"))
+                .andExpect(model().attribute("error", "Amount must be positive"));
 
         verify(accountService, never()).transferAmount(any(), anyString(), any());
     }
@@ -58,7 +62,9 @@ class BankControllerAmountValidationTest {
     @ValueSource(strings = {"-500", "0"})
     void withdrawRejectsNonPositiveAmount(String amount) throws Exception {
         mockMvc.perform(post("/withdraw").param("amount", amount))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isOk())
+                .andExpect(view().name("dashboard"))
+                .andExpect(model().attribute("error", "Amount must be positive"));
 
         verify(accountService, never()).withdraw(any(), any());
     }
@@ -67,7 +73,9 @@ class BankControllerAmountValidationTest {
     @ValueSource(strings = {"-500", "0"})
     void depositRejectsNonPositiveAmount(String amount) throws Exception {
         mockMvc.perform(post("/deposit").param("amount", amount))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isOk())
+                .andExpect(view().name("dashboard"))
+                .andExpect(model().attribute("error", "Amount must be positive"));
 
         verify(accountService, never()).deposit(any(), any());
     }

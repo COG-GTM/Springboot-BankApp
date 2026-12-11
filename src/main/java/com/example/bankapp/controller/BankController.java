@@ -3,14 +3,12 @@ package com.example.bankapp.controller;
 import com.example.bankapp.model.Account;
 import com.example.bankapp.service.AccountService;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 
@@ -50,23 +48,27 @@ public class BankController {
     }
 
     @PostMapping("/deposit")
-    public String deposit(@RequestParam BigDecimal amount) {
-        if (amount.signum() <= 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Amount must be positive");
-        }
+    public String deposit(@RequestParam BigDecimal amount, Model model) {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
         Account account = accountService.findAccountByUsername(username);
+        if (amount.signum() <= 0) {
+            model.addAttribute("error", "Amount must be positive");
+            model.addAttribute("account", account);
+            return "dashboard";
+        }
         accountService.deposit(account, amount);
         return "redirect:/dashboard";
     }
 
     @PostMapping("/withdraw")
     public String withdraw(@RequestParam BigDecimal amount, Model model) {
-        if (amount.signum() <= 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Amount must be positive");
-        }
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
         Account account = accountService.findAccountByUsername(username);
+        if (amount.signum() <= 0) {
+            model.addAttribute("error", "Amount must be positive");
+            model.addAttribute("account", account);
+            return "dashboard";
+        }
 
         try {
             accountService.withdraw(account, amount);
@@ -89,11 +91,13 @@ public class BankController {
 
     @PostMapping("/transfer")
     public String transferAmount(@RequestParam String toUsername, @RequestParam BigDecimal amount, Model model) {
-        if (amount.signum() <= 0) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Amount must be positive");
-        }
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
         Account fromAccount = accountService.findAccountByUsername(username);
+        if (amount.signum() <= 0) {
+            model.addAttribute("error", "Amount must be positive");
+            model.addAttribute("account", fromAccount);
+            return "dashboard";
+        }
 
         try {
             accountService.transferAmount(fromAccount, toUsername, amount);
