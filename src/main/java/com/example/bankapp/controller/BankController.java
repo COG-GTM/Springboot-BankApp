@@ -48,18 +48,10 @@ public class BankController {
     }
 
     @PostMapping("/deposit")
-    public String deposit(@RequestParam BigDecimal amount, Model model) {
+    public String deposit(@RequestParam BigDecimal amount) {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
         Account account = accountService.findAccountByUsername(username);
-
-        try {
-            accountService.deposit(account, amount);
-        } catch (RuntimeException e) {
-            model.addAttribute("error", e.getMessage());
-            model.addAttribute("account", account);
-            return "dashboard";
-        }
-
+        accountService.deposit(account, amount);
         return "redirect:/dashboard";
     }
 
