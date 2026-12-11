@@ -22,6 +22,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -53,7 +55,8 @@ class BankControllerAmountValidationTest {
         mockMvc.perform(post("/transfer").param("toUsername", "bob").param("amount", amount))
                 .andExpect(status().isOk())
                 .andExpect(view().name("dashboard"))
-                .andExpect(model().attribute("error", "Amount must be positive"));
+                .andExpect(model().attribute("error", "Amount must be positive"))
+                .andExpect(content().string(containsString("Amount must be positive")));
 
         verify(accountService, never()).transferAmount(any(), anyString(), any());
     }
@@ -64,7 +67,8 @@ class BankControllerAmountValidationTest {
         mockMvc.perform(post("/withdraw").param("amount", amount))
                 .andExpect(status().isOk())
                 .andExpect(view().name("dashboard"))
-                .andExpect(model().attribute("error", "Amount must be positive"));
+                .andExpect(model().attribute("error", "Amount must be positive"))
+                .andExpect(content().string(containsString("Amount must be positive")));
 
         verify(accountService, never()).withdraw(any(), any());
     }
@@ -75,7 +79,8 @@ class BankControllerAmountValidationTest {
         mockMvc.perform(post("/deposit").param("amount", amount))
                 .andExpect(status().isOk())
                 .andExpect(view().name("dashboard"))
-                .andExpect(model().attribute("error", "Amount must be positive"));
+                .andExpect(model().attribute("error", "Amount must be positive"))
+                .andExpect(content().string(containsString("Amount must be positive")));
 
         verify(accountService, never()).deposit(any(), any());
     }
