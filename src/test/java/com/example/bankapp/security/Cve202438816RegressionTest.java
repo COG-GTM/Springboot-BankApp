@@ -7,10 +7,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.io.InputStream;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,6 +22,7 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.util.StreamUtils;
+import org.springframework.web.servlet.DispatcherServlet;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -31,9 +32,10 @@ class Cve202438816RegressionTest {
     @Autowired
     private MockMvc mockMvc;
 
-    @Test
-    void springFrameworkIsPatchedForCve202438816() {
-        String version = SpringVersion.getVersion();
+    @ParameterizedTest
+    @ValueSource(classes = {SpringVersion.class, DispatcherServlet.class})
+    void springFrameworkIsPatchedForCve202438816(Class<?> moduleClass) {
+        String version = moduleClass.getPackage().getImplementationVersion();
         String[] parts = version.split("[.-]");
         int major = Integer.parseInt(parts[0]);
         int minor = Integer.parseInt(parts[1]);
@@ -43,7 +45,7 @@ class Cve202438816RegressionTest {
                 || (major == 6 && minor > 1)
                 || (major == 6 && minor == 1 && patch >= 13);
         assertThat(patched)
-                .as("Spring Framework %s is vulnerable to CVE-2024-38816 (fixed in 6.1.13)", version)
+                .as("%s %s is vulnerable to CVE-2024-38816 (fixed in 6.1.13)", moduleClass.getName(), version)
                 .isTrue();
     }
 
@@ -56,9 +58,11 @@ class Cve202438816RegressionTest {
             "/images/%252e%252e/%252e%252e/application.properties"
     })
     void staticResourcePathTraversalIsRejected(String path) throws Exception {
-        String secretLine = StreamUtils.copyToString(
-                new ClassPathResource("application.properties").getInputStream(), StandardCharsets.UTF_8)
-                .lines().filter(l -> l.startsWith("spring.datasource.url")).findFirst().orElseThrow();
+        String secretLine;
+        try (InputStream in = new ClassPathResource("application.properties").getInputStream()) {
+            secretLine = StreamUtils.copyToString(in, StandardCharsets.UTF_8)
+                    .lines().filter(l -> l.startsWith("spring.datasource.url")).findFirst().orElseThrow();
+        }
 
         mockMvc.perform(get(new URI(path)))
                 .andExpect(status().is4xxClientError())
