@@ -39,7 +39,7 @@ jobs:
       - name: Install Cypress
         run: npm ci
 
-      - name: Build application image and start app + MySQL
+      - name: Build application image and start app + MongoDB
         run: npm run stack:up
 
       - name: Seed database
