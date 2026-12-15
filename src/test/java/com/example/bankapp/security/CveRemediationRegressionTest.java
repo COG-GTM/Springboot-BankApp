@@ -5,9 +5,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.lang.module.ModuleDescriptor.Version;
+import java.util.jar.JarFile;
 
-import org.apache.commons.io.IOUtils;
-import org.apache.commons.lang3.StringUtils;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringBootVersion;
@@ -41,15 +40,19 @@ class CveRemediationRegressionTest {
 	}
 
 	@Test
-	void commonsLang3IsPatchedForCve202548924() {
-		assertThat(Version.parse(StringUtils.class.getPackage().getImplementationVersion()))
-				.isGreaterThanOrEqualTo(Version.parse("3.18.0"));
+	void commonsLang3IsPatchedForCve202548924() throws Exception {
+		assertThat(managedVersion("commons-lang3")).isGreaterThanOrEqualTo(Version.parse("3.18.0"));
 	}
 
 	@Test
-	void commonsIoIsPatchedForCve202447554() {
-		assertThat(Version.parse(IOUtils.class.getPackage().getImplementationVersion()))
-				.isGreaterThanOrEqualTo(Version.parse("2.14.0"));
+	void commonsIoIsPatchedForCve202447554() throws Exception {
+		assertThat(managedVersion("commons-io")).isGreaterThanOrEqualTo(Version.parse("2.14.0"));
+	}
+
+	private static Version managedVersion(String artifactId) throws Exception {
+		try (JarFile jar = new JarFile("target/cve-pinned/" + artifactId + ".jar")) {
+			return Version.parse(jar.getManifest().getMainAttributes().getValue("Implementation-Version"));
+		}
 	}
 
 	@Test
