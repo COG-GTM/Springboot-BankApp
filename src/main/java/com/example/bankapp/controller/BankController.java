@@ -48,10 +48,18 @@ public class BankController {
     }
 
     @PostMapping("/deposit")
-    public String deposit(@RequestParam BigDecimal amount) {
+    public String deposit(@RequestParam BigDecimal amount, Model model) {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
         Account account = accountService.findAccountByUsername(username);
-        accountService.deposit(account, amount);
+
+        try {
+            accountService.deposit(account, amount);
+        } catch (RuntimeException e) {
+            model.addAttribute("error", e.getMessage());
+            model.addAttribute("account", accountService.findAccountByUsername(username));
+            return "dashboard";
+        }
+
         return "redirect:/dashboard";
     }
 
@@ -64,7 +72,7 @@ public class BankController {
             accountService.withdraw(account, amount);
         } catch (RuntimeException e) {
             model.addAttribute("error", e.getMessage());
-            model.addAttribute("account", account);
+            model.addAttribute("account", accountService.findAccountByUsername(username));
             return "dashboard";
         }
 
@@ -88,7 +96,7 @@ public class BankController {
             accountService.transferAmount(fromAccount, toUsername, amount);
         } catch (RuntimeException e) {
             model.addAttribute("error", e.getMessage());
-            model.addAttribute("account", fromAccount);
+            model.addAttribute("account", accountService.findAccountByUsername(username));
             return "dashboard";
         }
 
