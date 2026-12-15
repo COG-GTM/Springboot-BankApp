@@ -32,6 +32,7 @@ import java.util.List;
 public class AccountService implements UserDetailsService {
 
     private static final int MAX_AMOUNT_DIGITS = 12;
+    private static final int MAX_USERNAME_LENGTH = 255;
 
     @Autowired
     PasswordEncoder passwordEncoder;
@@ -50,6 +51,9 @@ public class AccountService implements UserDetailsService {
     }
 
     public Account registerAccount(String username, String password) {
+        if (username.length() > MAX_USERNAME_LENGTH) {
+            throw new RuntimeException("Username must be at most " + MAX_USERNAME_LENGTH + " characters");
+        }
         if (accountRepository.findByUsername(username).isPresent()) {
             throw new RuntimeException("Username already exists");
         }

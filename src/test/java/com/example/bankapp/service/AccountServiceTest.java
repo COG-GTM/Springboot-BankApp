@@ -120,6 +120,12 @@ class AccountServiceTest extends MongoIntegrationTest {
     }
 
     @Test
+    void overlongUsernamesAreRejected() {
+        assertThatThrownBy(() -> accountService.registerAccount("a".repeat(256), "pw"))
+                .hasMessage("Username must be at most 255 characters");
+    }
+
+    @Test
     void usernamesAreUnique() {
         assertThatThrownBy(() -> accountService.registerAccount("alice", "pw"))
                 .hasMessage("Username already exists");
