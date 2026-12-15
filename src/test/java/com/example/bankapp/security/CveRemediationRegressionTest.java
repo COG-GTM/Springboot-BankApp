@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.lang.module.ModuleDescriptor.Version;
+import java.net.URI;
 import java.util.jar.JarFile;
 
 import org.junit.jupiter.api.Test;
@@ -58,8 +59,8 @@ class CveRemediationRegressionTest {
 	@Test
 	@WithMockUser
 	void staticResourcePathTraversalIsRejected() throws Exception {
-		mockMvc.perform(get("/images/..%2f..%2fapplication.properties")).andExpect(status().is4xxClientError());
-		mockMvc.perform(get("/images/%2e%2e/%2e%2e/application.properties")).andExpect(status().is4xxClientError());
+		mockMvc.perform(get(URI.create("/images/..%2f..%2fapplication.properties"))).andExpect(status().is4xxClientError());
+		mockMvc.perform(get(URI.create("/images/%2e%2e/%2e%2e/application.properties"))).andExpect(status().is4xxClientError());
 		mockMvc.perform(get("/images/wells-fargo-logo.png")).andExpect(status().isOk());
 	}
 }
