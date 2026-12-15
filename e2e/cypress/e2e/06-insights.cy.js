@@ -42,6 +42,12 @@ describe("Account Insights", () => {
 
     cy.get('[data-testid="monthly-chart"]').should("be.visible");
     cy.window().its("insightsChart.data.labels").should("have.length", 6);
+    cy.window().its("insightsChart.data.datasets").should((datasets) => {
+      const total = (i) => datasets[i].data.reduce((sum, v) => sum + v, 0);
+      // Seeded activity is dated within the last few days, so both series have bars.
+      expect(total(0), "money in").to.be.at.least(1000);
+      expect(total(1), "money out").to.be.at.least(500);
+    });
 
     cy.get('[data-testid="counterparties-table"] tbody tr')
       .filter(`:contains("${counterparty}")`)

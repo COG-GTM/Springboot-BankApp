@@ -19,13 +19,16 @@ db.accounts.insertMany([
   { _id: BOB,   username: "bob",   password: PASSWORD, balance: NumberDecimal("100.00") },
 ]);
 
+// Timestamps are relative to now so the activity falls inside the Insights six-month window.
+const daysAgo = (days) => new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+
 // accountId holds the account's ObjectId as a hex string (Transaction.accountId is a plain String field).
 db.transactions.insertMany([
-  { _id: ObjectId("000000000000000000000101"), amount: NumberDecimal("1000.00"), type: "Deposit",                category: "DEPOSIT",      counterparty: null,    timestamp: ISODate("2024-01-05T09:00:00Z"), accountId: ALICE.toHexString() },
-  { _id: ObjectId("000000000000000000000102"), amount: NumberDecimal("300.00"),  type: "Withdrawal",             category: "WITHDRAWAL",   counterparty: null,    timestamp: ISODate("2024-01-06T10:30:00Z"), accountId: ALICE.toHexString() },
-  { _id: ObjectId("000000000000000000000103"), amount: NumberDecimal("200.00"),  type: "Transfer Out to bob",    category: "TRANSFER_OUT", counterparty: "bob",   timestamp: ISODate("2024-01-07T11:15:00Z"), accountId: ALICE.toHexString() },
-  { _id: ObjectId("000000000000000000000104"), amount: NumberDecimal("200.00"),  type: "Transfer In from alice", category: "TRANSFER_IN",  counterparty: "alice", timestamp: ISODate("2024-01-07T11:15:00Z"), accountId: BOB.toHexString() },
-  { _id: ObjectId("000000000000000000000105"), amount: NumberDecimal("100.00"),  type: "Withdrawal",             category: "WITHDRAWAL",   counterparty: null,    timestamp: ISODate("2024-01-08T14:45:00Z"), accountId: BOB.toHexString() },
+  { _id: ObjectId("000000000000000000000101"), amount: NumberDecimal("1000.00"), type: "Deposit",                category: "DEPOSIT",      counterparty: null,    timestamp: daysAgo(5), accountId: ALICE.toHexString() },
+  { _id: ObjectId("000000000000000000000102"), amount: NumberDecimal("300.00"),  type: "Withdrawal",             category: "WITHDRAWAL",   counterparty: null,    timestamp: daysAgo(4), accountId: ALICE.toHexString() },
+  { _id: ObjectId("000000000000000000000103"), amount: NumberDecimal("200.00"),  type: "Transfer Out to bob",    category: "TRANSFER_OUT", counterparty: "bob",   timestamp: daysAgo(3), accountId: ALICE.toHexString() },
+  { _id: ObjectId("000000000000000000000104"), amount: NumberDecimal("200.00"),  type: "Transfer In from alice", category: "TRANSFER_IN",  counterparty: "alice", timestamp: daysAgo(3), accountId: BOB.toHexString() },
+  { _id: ObjectId("000000000000000000000105"), amount: NumberDecimal("100.00"),  type: "Withdrawal",             category: "WITHDRAWAL",   counterparty: null,    timestamp: daysAgo(2), accountId: BOB.toHexString() },
 ]);
 
 print(`Seeded ${db.accounts.countDocuments()} accounts and ${db.transactions.countDocuments()} transactions`);
