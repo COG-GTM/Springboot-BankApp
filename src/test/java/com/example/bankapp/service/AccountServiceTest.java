@@ -71,6 +71,14 @@ class AccountServiceTest extends MongoIntegrationTest {
     }
 
     @Test
+    void transferToSelfIsRejected() {
+        assertThatThrownBy(() -> accountService.transferAmount(alice, "alice", new BigDecimal("50")))
+                .hasMessage("Cannot transfer to your own account");
+        assertThat(balanceOf("alice")).isEqualTo("500.00");
+        assertThat(transactionRepository.count()).isZero();
+    }
+
+    @Test
     void transferToUnknownRecipientRollsBackTheDebit() {
         assertThatThrownBy(() -> accountService.transferAmount(alice, "nobody-here", new BigDecimal("50")))
                 .hasMessage("Recipient account not found");
