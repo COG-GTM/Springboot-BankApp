@@ -24,10 +24,11 @@ describe("Transfer", () => {
       cy.readBalance().should("eq", Number((before - amount).toFixed(2)));
     });
 
+    // History is listed newest first, so the transfer just made is the first match.
     cy.visit("/transactions");
     cy.get("tbody tr")
       .filter(`:contains("Transfer Out to ${recipient}")`)
-      .last()
+      .first()
       .find("td")
       .eq(2)
       .should("contain", `${amount}.00`)
