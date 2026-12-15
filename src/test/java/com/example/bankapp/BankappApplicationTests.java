@@ -2,11 +2,11 @@ package com.example.bankapp;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.context.ActiveProfiles;
+import org.testcontainers.junit.jupiter.Testcontainers;
 
 @SpringBootTest
-@ActiveProfiles("test")
-class BankappApplicationTests {
+@Testcontainers
+class BankappApplicationTests extends MongoContainerTestBase {
 
 	@Test
 	void contextLoads() {

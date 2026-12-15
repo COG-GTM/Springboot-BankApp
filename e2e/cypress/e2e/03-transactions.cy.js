@@ -12,7 +12,7 @@ describe("Transactions", () => {
       expect(headers).to.deep.equal(["ID", "Type", "Amount", "Date"]);
     });
 
-    // alice's seed rows (see e2e/seed/seed.sql); bob's rows must not leak in.
+    // alice's seed rows (see e2e/seed/seed.js); bob's rows must not leak in.
     cy.get("table tbody tr").should("have.length", 3);
     cy.contains("tbody tr", "Deposit").within(() => {
       cy.get("td").eq(2).should("contain", "1000.00").and("have.class", "text-success");
