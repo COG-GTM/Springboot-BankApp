@@ -20,7 +20,7 @@ The app stores accounts and transactions in **MongoDB** (Spring Data MongoDB). T
 
 - Start MongoDB 7 as a single-node replica set:
 ```bash
-docker run -d --name bankapp-mongo -p 27017:27017 mongo:7 --replSet rs0
+docker run -d --name bankapp-mongo -p 127.0.0.1:27017:27017 mongo:7 --replSet rs0
 docker exec bankapp-mongo mongosh --quiet --eval "rs.initiate({_id: 'rs0', members: [{_id: 0, host: 'localhost:27017'}]})"
 ```
 > [!Note]
