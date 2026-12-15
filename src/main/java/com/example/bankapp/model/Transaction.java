@@ -10,7 +10,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Document("transactions")
-@CompoundIndex(name = "account_timestamp", def = "{'accountId': 1, 'timestamp': -1}")
+@CompoundIndex(name = "account_timestamp_id", def = "{'accountId': 1, 'timestamp': -1, '_id': -1}")
 public class Transaction {
 
     @Id
