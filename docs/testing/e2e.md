@@ -14,8 +14,9 @@ and as the `E2E: Cypress smoke suite` stage of the `Jenkinsfile`.
 | `cypress/e2e/03-transactions.cy.js` | `/transactions` lists exactly the seeded rows for the signed-in account with the right sign/colour |
 | `cypress/e2e/04-transfer.cy.js` | the Transfer Money form debits the balance shown on the dashboard and writes a `Transfer Out` row; insufficient funds and unknown recipient show the error text |
 | `cypress/e2e/05-deposit-withdrawal.cy.js` | deposit $125: $500 → $625 and exactly one `Deposit` entry; withdraw $75: $500 → $425 and exactly one `Withdrawal` entry; withdraw $501: `Insufficient funds`, unchanged $500 balance and identical history |
+| `cypress/e2e/06-insights.cy.js` | Insights is linked from the dashboard and transactions nav; alice's KPI cards (seed totals as floors), six-month chart, top counterparties and MongoDB badge render from `/api/insights/summary`; a newly registered user sees the empty state |
 
-The suite has 13 tests across 5 specs. The deposit/withdrawal spec runs
+The suite has 16 tests across 6 specs. The deposit/withdrawal spec runs
 `cy.exec("npm run stack:seed")` before **each** test (including retries), and
 again after the spec, so each case starts with the same synthetic accounts,
 balances and transactions regardless of earlier transfers or spec runs.
