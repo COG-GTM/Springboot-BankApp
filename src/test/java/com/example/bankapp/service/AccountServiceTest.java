@@ -102,6 +102,16 @@ class AccountServiceTest extends MongoIntegrationTest {
     }
 
     @Test
+    void amountsThatRoundToZeroOrAreHugeAreRejected() {
+        assertThatThrownBy(() -> accountService.deposit(alice, new BigDecimal("0.004")))
+                .hasMessage("Amount must be at least $0.01");
+        assertThatThrownBy(() -> accountService.deposit(alice, new BigDecimal("1E+1000000")))
+                .hasMessage("Amount is too large");
+        assertThat(balanceOf("alice")).isEqualTo("500.00");
+        assertThat(transactionRepository.count()).isZero();
+    }
+
+    @Test
     void usernamesAreUnique() {
         assertThatThrownBy(() -> accountService.registerAccount("alice", "pw"))
                 .hasMessage("Username already exists");

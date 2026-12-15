@@ -31,6 +31,8 @@ import java.util.List;
 @Service
 public class AccountService implements UserDetailsService {
 
+    private static final int MAX_AMOUNT_DIGITS = 12;
+
     @Autowired
     PasswordEncoder passwordEncoder;
 
@@ -135,7 +137,14 @@ public class AccountService implements UserDetailsService {
         if (amount == null || amount.signum() <= 0) {
             throw new RuntimeException("Amount must be greater than zero");
         }
-        return amount.setScale(2, RoundingMode.HALF_UP);
+        if (amount.precision() - amount.scale() > MAX_AMOUNT_DIGITS) {
+            throw new RuntimeException("Amount is too large");
+        }
+        BigDecimal value = amount.setScale(2, RoundingMode.HALF_UP);
+        if (value.signum() <= 0) {
+            throw new RuntimeException("Amount must be at least $0.01");
+        }
+        return value;
     }
 
     /**
