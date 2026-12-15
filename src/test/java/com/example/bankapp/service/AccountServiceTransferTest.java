@@ -82,6 +82,13 @@ class AccountServiceTransferTest extends MongoContainerTestBase {
     }
 
     @Test
+    void rejectsUsernamesLongerThanTheFormerColumnLimit() {
+        assertThatThrownBy(() -> accountService.registerAccount("x".repeat(256), "pw"))
+                .hasMessageContaining("at most 255");
+        assertThat(accountRepository.findByUsername("x".repeat(256))).isEmpty();
+    }
+
+    @Test
     void failureAfterDebitAndCreditRollsBackTheWholeTransfer() {
         doThrow(new RuntimeException("simulated crash while writing history"))
                 .when(transactionRepository)

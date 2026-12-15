@@ -32,6 +32,8 @@ import java.util.List;
 @Service
 public class AccountService implements UserDetailsService {
 
+    // Matches the VARCHAR(255) column the MySQL schema enforced.
+    private static final int MAX_USERNAME_LENGTH = 255;
     private static final BigDecimal MAX_AMOUNT = new BigDecimal("1000000000.00");
 
     @Autowired
@@ -51,6 +53,9 @@ public class AccountService implements UserDetailsService {
     }
 
     public Account registerAccount(String username, String password) {
+        if (username.length() > MAX_USERNAME_LENGTH) {
+            throw new RuntimeException("Username must be at most " + MAX_USERNAME_LENGTH + " characters");
+        }
         if (accountRepository.findByUsername(username).isPresent()) {
             throw new RuntimeException("Username already exists");
         }
