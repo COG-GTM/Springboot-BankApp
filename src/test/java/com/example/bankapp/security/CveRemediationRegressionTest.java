@@ -6,6 +6,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.lang.module.ModuleDescriptor.Version;
 
+import org.apache.commons.io.IOUtils;
+import org.apache.commons.lang3.StringUtils;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.SpringBootVersion;
@@ -39,14 +41,14 @@ class CveRemediationRegressionTest {
 	}
 
 	@Test
-	void commonsLang3IsPinnedForCve202548924() {
-		assertThat(Version.parse(System.getProperty("managed.commons-lang3.version")))
+	void commonsLang3IsPatchedForCve202548924() {
+		assertThat(Version.parse(StringUtils.class.getPackage().getImplementationVersion()))
 				.isGreaterThanOrEqualTo(Version.parse("3.18.0"));
 	}
 
 	@Test
-	void commonsIoIsPinnedForCve202447554() {
-		assertThat(Version.parse(System.getProperty("managed.commons-io.version")))
+	void commonsIoIsPatchedForCve202447554() {
+		assertThat(Version.parse(IOUtils.class.getPackage().getImplementationVersion()))
 				.isGreaterThanOrEqualTo(Version.parse("2.14.0"));
 	}
 
