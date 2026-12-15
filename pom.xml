@@ -32,6 +32,7 @@
 		<commons-lang3.version>3.18.0</commons-lang3.version>
 		<!-- CVE-2024-47554: Commons IO XmlStreamReader resource consumption, fixed in 2.14.0 -->
 		<commons-io.version>2.14.0</commons-io.version>
+		<skipTests>false</skipTests>
 	</properties>
 	<dependencyManagement>
 		<dependencies>
@@ -104,6 +105,7 @@
 							<goal>copy</goal>
 						</goals>
 						<configuration>
+							<skip>${skipTests}</skip>
 							<outputDirectory>${project.build.directory}/cve-pinned</outputDirectory>
 							<stripVersion>true</stripVersion>
 							<overWriteReleases>true</overWriteReleases>
