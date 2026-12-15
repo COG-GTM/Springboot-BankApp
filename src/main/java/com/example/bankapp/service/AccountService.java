@@ -161,10 +161,11 @@ public class AccountService implements UserDetailsService {
         if (amount.signum() <= 0 || amount.compareTo(MAX_AMOUNT) > 0) {
             throw new RuntimeException("Amount must be between 0.01 and 1,000,000,000.00");
         }
-        if (amount.stripTrailingZeros().scale() > 2) {
+        try {
+            return amount.setScale(2, RoundingMode.UNNECESSARY);
+        } catch (ArithmeticException e) {
             throw new RuntimeException("Amount must be in whole cents");
         }
-        return amount.setScale(2, RoundingMode.UNNECESSARY);
     }
 
     /**

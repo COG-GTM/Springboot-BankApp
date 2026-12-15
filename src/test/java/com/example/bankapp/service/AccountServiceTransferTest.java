@@ -14,10 +14,12 @@ import org.springframework.boot.test.mock.mockito.SpyBean;
 import org.springframework.dao.DuplicateKeyException;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.doThrow;
 
@@ -77,6 +79,11 @@ class AccountServiceTransferTest extends MongoContainerTestBase {
                     .as(amount).hasMessageStartingWith("Amount must be");
         }
         assertThat(balanceOf("carol")).isEqualByComparingTo("0.00");
+        String manyZeros = "1." + "0".repeat(200_000);
+        assertTimeoutPreemptively(Duration.ofSeconds(5), () -> accountService.deposit(empty, new BigDecimal(manyZeros)));
+        assertThatThrownBy(() -> accountService.deposit(empty, new BigDecimal(manyZeros + "1")))
+                .hasMessage("Amount must be in whole cents");
+        assertThat(balanceOf("carol")).isEqualByComparingTo("1.00");
         assertThat(balanceOf("bob")).isEqualByComparingTo("0.00");
         assertThat(transactionRepository.findByAccountIdOrderByTimestampDesc(empty.getId())).isEmpty();
     }
