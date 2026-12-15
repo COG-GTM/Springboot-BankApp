@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <title>Account Insights - Wells Fargo</title>
+    <link href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Times New Roman', Georgia, serif;
+            background-color: #F7F3E9;
+            color: #2E2A2B;
+            margin: 0;
+            padding: 0;
+        }
+
+        .navbar-custom {
+            background-color: #7A1216;
+            position: fixed;
+            top: 0;
+            width: 100%;
+            z-index: 1000;
+            border-bottom: 2px solid #B08D57;
+        }
+
+        .navbar-custom a {
+            color: #ffffff !important;
+        }
+
+        .navbar-custom .navbar-brand {
+            font-weight: bold;
+        }
+
+        .insights-container {
+            max-width: 1000px;
+            margin-top: 90px;
+            margin-bottom: 40px;
+        }
+
+        h2 {
+            margin-bottom: 4px;
+        }
+
+        .panel {
+            background-color: #FFFFFF;
+            padding: 20px;
+            border-radius: 0;
+            border: 1px solid #B08D57;
+            box-shadow: none;
+            margin-bottom: 20px;
+        }
+
+        .kpi-card {
+            text-align: center;
+            height: 100%;
+        }
+
+        .kpi-label {
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #7A1216;
+            font-weight: bold;
+        }
+
+        .kpi-value {
+            font-size: 26px;
+            font-weight: bold;
+            margin-top: 6px;
+        }
+
+        .datastore-badge {
+            display: inline-block;
+            background-color: #7A1216;
+            color: #FFFFFF;
+            border: 1px solid #B08D57;
+            padding: 4px 10px;
+            font-size: 13px;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        .datastore-badge strong {
+            color: #F2D59B;
+        }
+
+        .table-striped tbody tr:nth-of-type(odd) {
+            background-color: rgba(218, 165, 50, 0.1);
+        }
+
+        .table-striped td, .table-striped th {
+            color: #2E2A2B;
+            padding: 12px;
+            border-bottom: 1px solid #B08D57;
+        }
+
+        .table-striped th {
+            background-color: rgba(218, 165, 50, 0.15);
+        }
+
+        .text-success {
+            color: #28a745 !important;
+        }
+
+        .text-danger {
+            color: #dc3545 !important;
+        }
+
+        .custom-link {
+            color: #7A1216;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .custom-link:hover {
+            text-decoration: underline;
+        }
+
+        .error {
+            color: #ff4c4c;
+        }
+    </style>
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-custom">
+    <a class="navbar-brand d-flex align-items-center" href="#">
+        <img src="/images/wells-fargo-logo.png" alt="Wells Fargo" style="height:28px;margin-right:10px;">
+        Wells Fargo
+    </a>
+    <ul class="navbar-nav ml-auto">
+        <li class="nav-item"><a class="nav-link" href="/dashboard">Dashboard</a></li>
+        <li class="nav-item"><a class="nav-link" href="/transactions">Transactions</a></li>
+        <li class="nav-item active"><a class="nav-link" href="/insights">Insights</a></li>
+        <li class="nav-item"><a class="nav-link" href="/logout">Logout</a></li>
+    </ul>
+</nav>
+
+<div class="container insights-container">
+    <div class="d-flex justify-content-between align-items-end flex-wrap mb-3">
+        <div>
+            <h2>Account Insights</h2>
+            <p class="mb-0" id="insights-subtitle">Loading&hellip;</p>
+        </div>
+        <span class="datastore-badge" id="datastore-badge" data-testid="datastore-badge" hidden>
+            Powered by <strong id="datastore-name"></strong> aggregation
+        </span>
+    </div>
+
+    <p class="error" id="insights-error" data-testid="insights-error" hidden>
+        We couldn't load your insights right now. Please try again later.
+    </p>
+
+    <div class="row" id="kpi-row" hidden>
+        <div class="col-md-3 col-6 mb-3">
+            <div class="panel kpi-card" data-testid="kpi-deposits">
+                <div class="kpi-label">Deposits</div>
+                <div class="kpi-value text-success" data-kpi="deposits"></div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <div class="panel kpi-card" data-testid="kpi-withdrawals">
+                <div class="kpi-label">Withdrawals</div>
+                <div class="kpi-value text-danger" data-kpi="withdrawals"></div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <div class="panel kpi-card" data-testid="kpi-transfers-in">
+                <div class="kpi-label">Transfers In</div>
+                <div class="kpi-value text-success" data-kpi="transfersIn"></div>
+            </div>
+        </div>
+        <div class="col-md-3 col-6 mb-3">
+            <div class="panel kpi-card" data-testid="kpi-transfers-out">
+                <div class="kpi-label">Transfers Out</div>
+                <div class="kpi-value text-danger" data-kpi="transfersOut"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="panel text-center" id="insights-empty" data-testid="insights-empty" hidden>
+        <h4>No activity yet</h4>
+        <p class="mb-0">Make a deposit or transfer from your
+            <a href="/dashboard" class="custom-link">dashboard</a> and your insights will appear here.</p>
+    </div>
+
+    <div id="insights-details" hidden>
+        <div class="panel">
+            <h4>Money in vs money out &mdash; last 6 months</h4>
+            <div style="position: relative; height: 300px;">
+                <canvas id="monthly-chart" data-testid="monthly-chart"></canvas>
+            </div>
+        </div>
+
+        <div class="panel">
+            <h4>Top counterparties</h4>
+            <div class="table-responsive">
+                <table class="table table-striped mb-0" data-testid="counterparties-table">
+                    <thead>
+                    <tr>
+                        <th>Username</th>
+                        <th>Direction</th>
+                        <th class="text-right">Total</th>
+                        <th class="text-right">Transfers</th>
+                    </tr>
+                    </thead>
+                    <tbody id="counterparties-body"></tbody>
+                </table>
+            </div>
+            <p class="mb-0 mt-3" id="counterparties-empty" hidden>No transfers with other customers yet.</p>
+        </div>
+    </div>
+
+    <p class="text-center"><a href="/dashboard" class="custom-link">Back to Dashboard</a></p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+    // Switch to "/api/insights/summary" once the MongoDB backend lands.
+    const INSIGHTS_DATA_URL = "/mock/insights-summary.json";
+
+    const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+
+    const monthFormat = new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+
+    function renderChart(monthly) {
+        if (typeof Chart === "undefined") {
+            return;
+        }
+        window.insightsChart = new Chart(document.getElementById("monthly-chart"), {
+            type: "bar",
+            data: {
+                labels: monthly.map(m => monthFormat.format(new Date(m.month + "-01T00:00:00Z"))),
+                datasets: [
+                    { label: "Money in", data: monthly.map(m => m.moneyIn), backgroundColor: "#28a745" },
+                    { label: "Money out", data: monthly.map(m => m.moneyOut), backgroundColor: "#D71921" }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: { y: { beginAtZero: true, ticks: { callback: value => money.format(value) } } },
+                plugins: {
+                    tooltip: { callbacks: { label: ctx => ctx.dataset.label + ": " + money.format(ctx.parsed.y) } }
+                }
+            }
+        });
+    }
+
+    function renderCounterparties(counterparties) {
+        const body = document.getElementById("counterparties-body");
+        body.replaceChildren(...counterparties.map(c => {
+            const row = document.createElement("tr");
+            const isIn = c.direction === "IN";
+            [
+                [c.username, ""],
+                [isIn ? "Received from" : "Sent to", isIn ? "text-success" : "text-danger"],
+                [money.format(c.total), "text-right " + (isIn ? "text-success" : "text-danger")],
+                [String(c.count), "text-right"]
+            ].forEach(([text, cls]) => {
+                const cell = document.createElement("td");
+                cell.textContent = text;
+                cell.className = cls;
+                row.appendChild(cell);
+            });
+            row.dataset.direction = c.direction;
+            return row;
+        }));
+        document.getElementById("counterparties-empty").hidden = counterparties.length > 0;
+    }
+
+    function render(summary) {
+        document.getElementById("insights-subtitle").textContent =
+            summary.username + " \u00b7 Current balance " + money.format(summary.balance);
+        document.getElementById("datastore-name").textContent = summary.dataStore;
+        document.getElementById("datastore-badge").hidden = false;
+
+        document.querySelectorAll("[data-kpi]").forEach(el => {
+            el.textContent = money.format(summary.totals[el.dataset.kpi] || 0);
+        });
+        document.getElementById("kpi-row").hidden = false;
+
+        const hasActivity = Object.values(summary.totals).some(v => v > 0);
+        document.getElementById("insights-empty").hidden = hasActivity;
+        document.getElementById("insights-details").hidden = !hasActivity;
+        if (hasActivity) {
+            renderChart(summary.monthly);
+            renderCounterparties(summary.topCounterparties);
+        }
+    }
+
+    fetch(INSIGHTS_DATA_URL, { credentials: "same-origin", headers: { Accept: "application/json" } })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error("HTTP " + response.status);
+            }
+            return response.json();
+        })
+        .then(render)
+        .catch(() => {
+            document.getElementById("insights-subtitle").textContent = "";
+            document.getElementById("insights-error").hidden = false;
+        });
+</script>
+</body>
+</html>
