@@ -8,7 +8,7 @@ import com.example.bankapp.repository.TransactionRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.test.mock.mockito.SpyBean;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
@@ -18,16 +18,16 @@ import java.math.BigDecimal;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.doCallRealMethod;
 
 /**
  * Proves transfers are atomic: the failure is injected after both balances have been updated
- * inside the transaction (while writing the history entries), so a non-transactional
- * implementation would leave alice debited and bob credited.
+ * inside the transaction and after the sender's history entry was written, so a non-transactional
+ * implementation would leave alice debited, bob credited and a dangling history row.
  */
 class AccountServiceTransferRollbackTest extends MongoIntegrationTest {
 
-    @MockBean
+    @SpyBean
     private TransactionRepository transactionRepository;
 
     @Autowired
@@ -51,8 +51,9 @@ class AccountServiceTransferRollbackTest extends MongoIntegrationTest {
 
     @Test
     void failedTransferChangesNeitherBalance() {
-        when(transactionRepository.save(any(Transaction.class)))
-                .thenThrow(new DataAccessResourceFailureException("simulated failure writing history"));
+        doCallRealMethod()
+                .doThrow(new DataAccessResourceFailureException("simulated failure writing history"))
+                .when(transactionRepository).save(any(Transaction.class));
 
         assertThatThrownBy(() -> accountService.transferAmount(alice, "bob", new BigDecimal("200")))
                 .isInstanceOf(DataAccessResourceFailureException.class);
