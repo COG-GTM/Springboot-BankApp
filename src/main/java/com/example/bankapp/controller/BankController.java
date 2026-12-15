@@ -2,6 +2,8 @@ package com.example.bankapp.controller;
 
 import com.example.bankapp.model.Account;
 import com.example.bankapp.service.AccountService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -16,6 +18,8 @@ import java.math.BigDecimal;
 
 @Controller
 public class BankController {
+
+    private static final Logger log = LoggerFactory.getLogger(BankController.class);
 
     @Autowired
     private AccountService accountService;
@@ -108,6 +112,7 @@ public class BankController {
     /** Business errors are shown as-is; database/transaction failures (outcome may be unknown) get a generic message. */
     private static String userMessage(RuntimeException e) {
         if (e instanceof DataAccessException || e instanceof TransactionException) {
+            log.error("Database/transaction failure handling a banking request", e);
             return "We couldn't confirm that request. Check your transactions before trying again.";
         }
         return e.getMessage();
