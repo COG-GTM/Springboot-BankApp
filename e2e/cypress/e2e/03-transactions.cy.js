@@ -28,4 +28,12 @@ describe("Transactions", () => {
 
     cy.contains("a", "Back to Dashboard").should("have.attr", "href", "/dashboard");
   });
+
+  it("shows an incoming transfer as a green credit for the recipient", () => {
+    cy.login(Cypress.env("seededRecipient"), Cypress.env("seededPassword"));
+    cy.visit("/transactions");
+    cy.contains("tbody tr", "Transfer In from alice").within(() => {
+      cy.get("td").eq(2).should("have.text", "+$200.00").and("have.class", "text-success");
+    });
+  });
 });
