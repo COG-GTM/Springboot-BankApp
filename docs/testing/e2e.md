@@ -1,7 +1,7 @@
 # End-to-end tests (Cypress)
 
 The `e2e/` folder holds a Cypress smoke suite that drives the real application
-in a browser against the real MySQL database. It runs in GitHub Actions
+in a browser against a real MongoDB database. It runs in GitHub Actions
 (`.github/workflows/e2e.yml`) on every pull request and on pushes to `DevOps`,
 and as the `E2E: Cypress smoke suite` stage of the `Jenkinsfile`.
 
@@ -14,8 +14,9 @@ and as the `E2E: Cypress smoke suite` stage of the `Jenkinsfile`.
 | `cypress/e2e/03-transactions.cy.js` | `/transactions` lists exactly the seeded rows for the signed-in account with the right sign/colour |
 | `cypress/e2e/04-transfer.cy.js` | the Transfer Money form debits the balance shown on the dashboard and writes a `Transfer Out` row; insufficient funds and unknown recipient show the error text |
 | `cypress/e2e/05-deposit-withdrawal.cy.js` | deposit $125: $500 → $625 and exactly one `Deposit` entry; withdraw $75: $500 → $425 and exactly one `Withdrawal` entry; withdraw $501: `Insufficient funds`, unchanged $500 balance and identical history |
+| `cypress/e2e/06-insights.cy.js` | Insights is linked from the dashboard and transactions nav; alice's KPI cards (seed totals as floors), six-month chart, top counterparties and MongoDB badge render from `/api/insights/summary`; a newly registered user sees the empty state |
 
-The suite has 13 tests across 5 specs. The deposit/withdrawal spec runs
+The suite has 16 tests across 6 specs. The deposit/withdrawal spec runs
 `cy.exec("npm run stack:seed")` before **each** test (including retries), and
 again after the spec, so each case starts with the same synthetic accounts,
 balances and transactions regardless of earlier transfers or spec runs.
@@ -24,8 +25,9 @@ and amount, credit/debit colour, and preservation of all previous rows.
 These tests use whole-dollar inputs because the existing HTML number fields
 use the default integer step; they do not bypass browser validation.
 
-Reseeding deletes **all** accounts and transactions in the selected test
-database. Run this suite only against the disposable Compose stack, never
+Reseeding deletes and re-creates the alice and bob fixture accounts and all
+of their transactions; accounts registered by specs (unique timestamped names)
+are left in place. Run this suite only against the disposable Compose stack, never
 production or shared data. The database used by `stack:seed` must be the one
 backing `CYPRESS_BASE_URL`; separate concurrent runs need separate Compose
 projects and ports.
@@ -38,19 +40,21 @@ e2e/
   cypress/e2e/*.cy.js        the specs, numbered in the order they run
   cypress/support/commands.js cy.login(username, password) and cy.readBalance()
   docker-compose.e2e.yml     override for the root docker-compose.yml (build from source, wget health check, throw-away volume, own container names and port)
-  seed/seed.sql              fixture accounts and transactions
+  seed/seed.js               fixture accounts and transactions (mongosh script)
   scripts/stack-up.sh        docker compose up --build --wait, then poll /login
-  scripts/seed.sh            pipes seed.sql into the mysql container
+  scripts/seed.sh            runs seed.js in the mongo container (E2E_SEED_CONTAINER=bankapp-mongo for a local container)
   scripts/stack-logs.sh      docker compose logs (archived by CI on failure)
   scripts/stack-down.sh      docker compose down -v
 ```
 
 ### Seed data
 
-`seed/seed.sql` is loaded **after** the application has booted, because
-Hibernate creates the `account` and `transaction` tables on start-up
-(`spring.jpa.hibernate.ddl-auto=update`). The file deletes and re-inserts its
-rows, so running it again resets the fixtures.
+`seed/seed.js` is loaded **after** the application has booted, because
+Spring Data MongoDB creates the `accounts` and `transactions` collections and the
+unique `username` index on start-up. The script deletes and re-inserts the
+fixture documents, so running it again resets them. Timestamps are relative to
+now (deposit 3 months ago, withdrawal 2 months ago, transfer last month) so the
+Insights "last 6 months" chart has data for alice.
 
 | Username | Password | Balance | Transactions |
 | --- | --- | --- | --- |
@@ -61,7 +65,7 @@ The password hash is bcrypt cost 10, the same encoder `SecurityConfig` uses.
 To seed a different password, generate a new hash
 (`htpasswd -bnBC 10 "" 'NewPassword' | tr -d ':\n'` or
 `python3 -c "import bcrypt;print(bcrypt.hashpw(b'NewPassword',bcrypt.gensalt(10)).decode())"`)
-and update both `seed.sql` and `seededPassword` in `cypress.config.js`.
+and update both `seed.js` and `seededPassword` in `cypress.config.js`.
 
 ## Running locally
 
@@ -72,8 +76,8 @@ images; see <https://docs.cypress.io/app/get-started/install-cypress#Linux-Prere
 ```bash
 cd e2e
 npm ci                 # installs Cypress (binary is cached under ~/.cache/Cypress)
-npm run stack:up       # builds bankapp:e2e from the working tree, starts MySQL + app on :8081, waits until healthy
-npm run stack:seed     # loads seed/seed.sql
+npm run stack:up       # builds bankapp:e2e from the working tree, starts MongoDB (replica set rs0) + app on :8081, waits until healthy
+npm run stack:seed     # loads seed/seed.js
 npm run cy:run         # headless run, videos in cypress/videos, screenshots on failure in cypress/screenshots
 npm run stack:down     # stops containers and drops the database volume
 ```
@@ -90,7 +94,7 @@ E2E_APP_PORT=9090 npm run stack:up && CYPRESS_BASE_URL=http://localhost:9090 npm
 ```
 
 The stack runs as Compose project `bankapp-e2e` (containers
-`bankapp-e2e-mainapp-1` and `bankapp-e2e-mysql-1`, host port 8081), so it does not interfere with a
+`bankapp-e2e-mainapp-1` and `bankapp-e2e-mongo-1`, host port 8081), so it does not interfere with a
 regular `docker compose up` of the root file on port 8080, and `stack:down`
 only removes the e2e containers and volume. Set `E2E_COMPOSE_PROJECT` and `E2E_APP_PORT` to run
 several e2e stacks side by side.
@@ -116,7 +120,7 @@ image from the working tree. If the app comes up but the specs fail with
    balance. Follow `05-deposit-withdrawal.cy.js`, including its final reset,
    to avoid dependencies on spec order or previous attempts. Reading a
    relative balance alone does not isolate server-side state.
-6. If the test needs new fixture rows, add them to `seed/seed.sql` (and to the
+6. If the test needs new fixture rows, add them to `seed/seed.js` (and to the
    table above) rather than creating them through the UI in a `before` hook,
    so every run starts from the same state.
 7. Run it headless with `npx cypress run --spec cypress/e2e/NN-feature.cy.js`

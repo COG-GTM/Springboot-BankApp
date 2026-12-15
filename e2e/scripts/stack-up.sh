@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the application image from the working tree and start app + MySQL.
+# Build the application image from the working tree and start app + MongoDB.
 # Blocks until both containers report healthy, then waits for /login to answer.
 # Set E2E_SKIP_BUILD=1 to start an already built bankapp:e2e image instead.
 set -euo pipefail

@@ -15,6 +15,20 @@
 - AWS EKS (Kubernetes)
 - Helm (Monitoring using grafana and prometheus)
   
+### Run locally (MongoDB)
+
+The app stores accounts and transactions in MongoDB (Spring Data MongoDB). Transfers use multi-document transactions, so MongoDB must run as a replica set (a single node is fine):
+
+```bash
+docker run -d --name bankapp-mongo -p 127.0.0.1:27017:27017 mongo:7 --replSet rs0
+docker exec bankapp-mongo mongosh --eval 'rs.initiate({_id: "rs0", members: [{_id: 0, host: "localhost:27017"}]})'
+./mvnw spring-boot:run        # http://localhost:8080 (login at /login)
+```
+
+The connection string is `spring.data.mongodb.uri=mongodb://localhost:27017/bankappdb?replicaSet=rs0` in `application.properties`. Optional fixture users (alice / bob, password `Password123!`): `docker exec -i bankapp-mongo mongosh --quiet bankappdb < e2e/seed/seed.js`.
+
+`./mvnw clean test` starts its own MongoDB with Testcontainers (needs Docker). The **Insights** page (`/insights`) reads `GET /api/insights/summary`, computed by one MongoDB aggregation pipeline.
+
 ### Steps to deploy:
 
 ### Pre-requisites:
