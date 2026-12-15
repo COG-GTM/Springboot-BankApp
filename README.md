@@ -20,7 +20,7 @@
 The app stores accounts and transactions in MongoDB (Spring Data MongoDB). Transfers use multi-document transactions, so MongoDB must run as a replica set (a single node is fine):
 
 ```bash
-docker run -d --name bankapp-mongo -p 27017:27017 mongo:7 --replSet rs0
+docker run -d --name bankapp-mongo -p 127.0.0.1:27017:27017 mongo:7 --replSet rs0
 docker exec bankapp-mongo mongosh --eval 'rs.initiate({_id: "rs0", members: [{_id: 0, host: "localhost:27017"}]})'
 ./mvnw spring-boot:run        # http://localhost:8080 (login at /login)
 ```

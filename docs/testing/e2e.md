@@ -24,8 +24,9 @@ and amount, credit/debit colour, and preservation of all previous rows.
 These tests use whole-dollar inputs because the existing HTML number fields
 use the default integer step; they do not bypass browser validation.
 
-Reseeding deletes **all** accounts and transactions in the selected test
-database. Run this suite only against the disposable Compose stack, never
+Reseeding deletes and re-creates the alice and bob fixture accounts and all
+of their transactions; accounts registered by specs (unique timestamped names)
+are left in place. Run this suite only against the disposable Compose stack, never
 production or shared data. The database used by `stack:seed` must be the one
 backing `CYPRESS_BASE_URL`; separate concurrent runs need separate Compose
 projects and ports.
