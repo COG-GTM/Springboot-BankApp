@@ -15,6 +15,28 @@
 - AWS EKS (Kubernetes)
 - Helm (Monitoring using grafana and prometheus)
   
+### Run locally (MongoDB)
+The app stores accounts and transactions in **MongoDB** (Spring Data MongoDB). Transfers use multi-document transactions, so MongoDB must run as a replica set (a single node named `rs0` is enough).
+
+- Start MongoDB 7 as a single-node replica set:
+```bash
+docker run -d --name bankapp-mongo -p 27017:27017 mongo:7 --replSet rs0
+docker exec bankapp-mongo mongosh --quiet --eval "rs.initiate({_id: 'rs0', members: [{_id: 0, host: 'localhost:27017'}]})"
+```
+> [!Note]
+> Use `host: 'localhost:27017'` in `rs.initiate`. A bare `rs.initiate()` advertises the container's hostname, which the app on your host cannot resolve.
+
+- Run the app (connection: `spring.data.mongodb.uri=mongodb://localhost:27017/bankappdb?replicaSet=rs0` in `application.properties`):
+```bash
+./mvnw spring-boot:run   # http://localhost:8080 (register at /register, Account Insights at /insights)
+```
+- Run the tests (Testcontainers starts its own MongoDB; needs Docker):
+```bash
+./mvnw clean test
+```
+- Run the full app + MongoDB stack with Compose, or the Cypress suite: see `docker-compose.yml` and [docs/testing/e2e.md](docs/testing/e2e.md).
+
+#
 ### Steps to deploy:
 
 ### Pre-requisites:

@@ -13,7 +13,7 @@ module.exports = defineConfig({
     pageLoadTimeout: 60000,
     retries: { runMode: 1, openMode: 0 },
     env: {
-      // Accounts created by seed/seed.sql
+      // Accounts created by seed/seed.js
       seededUser: "alice",
       seededRecipient: "bob",
       seededPassword: "Password123!",
