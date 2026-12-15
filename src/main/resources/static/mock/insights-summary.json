@@ -1,0 +1,17 @@
+{
+  "username": "alice",
+  "balance": 500.00,
+  "dataStore": "MongoDB",
+  "totals": { "deposits": 1000.00, "withdrawals": 300.00, "transfersIn": 0.00, "transfersOut": 200.00 },
+  "monthly": [
+    { "month": "2026-07", "moneyIn": 0.00, "moneyOut": 0.00 },
+    { "month": "2026-08", "moneyIn": 400.00, "moneyOut": 0.00 },
+    { "month": "2026-09", "moneyIn": 250.00, "moneyOut": 120.00 },
+    { "month": "2026-10", "moneyIn": 0.00, "moneyOut": 80.00 },
+    { "month": "2026-11", "moneyIn": 350.00, "moneyOut": 100.00 },
+    { "month": "2026-12", "moneyIn": 0.00, "moneyOut": 200.00 }
+  ],
+  "topCounterparties": [
+    { "username": "bob", "direction": "OUT", "total": 200.00, "count": 1 }
+  ]
+}
