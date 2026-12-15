@@ -186,6 +186,7 @@
             <div style="position: relative; height: 300px;">
                 <canvas id="monthly-chart" data-testid="monthly-chart"></canvas>
             </div>
+            <p id="chart-unavailable" class="text-muted" hidden>The chart couldn't be loaded. The totals above are still up to date.</p>
         </div>
 
         <div class="panel">
@@ -222,6 +223,8 @@
 
     function renderChart(monthly) {
         if (typeof Chart === "undefined") {
+            document.getElementById("monthly-chart").parentElement.hidden = true;
+            document.getElementById("chart-unavailable").hidden = false;
             return;
         }
         window.insightsChart = new Chart(document.getElementById("monthly-chart"), {
