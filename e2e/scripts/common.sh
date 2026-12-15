@@ -11,4 +11,3 @@ export E2E_APP_PORT="${E2E_APP_PORT:-8081}"
 COMPOSE=(docker compose -p "$E2E_PROJECT" -f "$REPO_ROOT/docker-compose.yml" -f "$E2E_DIR/docker-compose.e2e.yml")
 BASE_URL="${CYPRESS_BASE_URL:-http://localhost:$E2E_APP_PORT}"
 DB_NAME="${E2E_DB_NAME:-BankDB}"
-DB_PASSWORD="${E2E_DB_ROOT_PASSWORD:-Test@123}"

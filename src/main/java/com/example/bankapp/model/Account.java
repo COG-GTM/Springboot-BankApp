@@ -1,25 +1,29 @@
 package com.example.bankapp.model;
 
-import jakarta.persistence.*;
+import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.Transient;
+import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.mapping.Document;
+import org.springframework.data.mongodb.core.mapping.Field;
+import org.springframework.data.mongodb.core.mapping.FieldType;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
 import java.math.BigDecimal;
 import java.util.Collection;
-import java.util.List;
 
-@Entity
+@Document("accounts")
 public class Account implements UserDetails {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    private String id;
+
+    @Indexed(unique = true)
     private String username;
     private String password;
-    private BigDecimal balance;
 
-    @OneToMany(mappedBy = "account")
-    private List<Transaction> transactions;
+    @Field(targetType = FieldType.DECIMAL128)
+    private BigDecimal balance;
 
     @Transient
     private Collection<? extends GrantedAuthority> authorities;
@@ -28,11 +32,10 @@ public class Account implements UserDetails {
 
     }
 
-    public Account(String username, String password, BigDecimal balance, List<Transaction> transactions, Collection<? extends GrantedAuthority> authorities) {
+    public Account(String username, String password, BigDecimal balance, Collection<? extends GrantedAuthority> authorities) {
         this.username = username;
         this.password = password;
         this.balance = balance;
-        this.transactions = transactions;
         this.authorities = authorities;
     }
 
@@ -45,11 +48,11 @@ public class Account implements UserDetails {
         this.authorities = authorities;
     }
 
-    public Long getId() {
+    public String getId() {
         return id;
     }
 
-    public void setId(Long id) {
+    public void setId(String id) {
         this.id = id;
     }
 
@@ -75,13 +78,5 @@ public class Account implements UserDetails {
 
     public void setBalance(BigDecimal balance) {
         this.balance = balance;
-    }
-
-    public List<Transaction> getTransactions() {
-        return transactions;
-    }
-
-    public void setTransactions(List<Transaction> transactions) {
-        this.transactions = transactions;
     }
 }
