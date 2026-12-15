@@ -39,7 +39,7 @@ public class BankController {
             accountService.registerAccount(username, password);
             return "redirect:/login";
         } catch (RuntimeException e) {
-            model.addAttribute("error", e.getMessage());
+            model.addAttribute("error", userMessage(e));
             return "register";
         }
     }

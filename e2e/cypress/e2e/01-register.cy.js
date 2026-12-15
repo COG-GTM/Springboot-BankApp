@@ -37,6 +37,6 @@ describe("Register", () => {
     cy.get('button[type="submit"]').click();
 
     cy.location("pathname").should("eq", "/register");
-    cy.get(".alert-danger").should("contain", "User already present");
+    cy.get(".alert-danger").should("contain", "Username already exists");
   });
 });
