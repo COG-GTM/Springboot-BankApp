@@ -32,6 +32,8 @@ import java.util.List;
 @Service
 public class AccountService implements UserDetailsService {
 
+    private static final BigDecimal MAX_AMOUNT = new BigDecimal("1000000000.00");
+
     @Autowired
     PasswordEncoder passwordEncoder;
 
@@ -66,7 +68,7 @@ public class AccountService implements UserDetailsService {
 
     @Transactional
     public void deposit(Account account, BigDecimal amount) {
-        amount = amount.setScale(2, RoundingMode.HALF_UP);
+        amount = validAmount(amount);
         adjustBalance(account, amount);
         transactionRepository.save(new Transaction(
                 amount,
@@ -80,7 +82,7 @@ public class AccountService implements UserDetailsService {
 
     @Transactional
     public void withdraw(Account account, BigDecimal amount) {
-        amount = amount.setScale(2, RoundingMode.HALF_UP);
+        amount = validAmount(amount);
         adjustBalance(account, amount.negate());
         transactionRepository.save(new Transaction(
                 amount,
@@ -120,7 +122,7 @@ public class AccountService implements UserDetailsService {
      */
     @Transactional
     public void transferAmount(Account fromAccount, String toUsername, BigDecimal amount) {
-        amount = amount.setScale(2, RoundingMode.HALF_UP);
+        amount = validAmount(amount);
         adjustBalance(fromAccount, amount.negate());
 
         Account toAccount = accountRepository.findByUsername(toUsername)
@@ -144,6 +146,20 @@ public class AccountService implements UserDetailsService {
                 now,
                 toAccount.getId()
         ));
+    }
+
+    /**
+     * Rejects amounts that are not positive whole cents up to {@link #MAX_AMOUNT}, before any
+     * rescaling, so sub-cent values cannot round to zero and huge exponents are never expanded.
+     */
+    private static BigDecimal validAmount(BigDecimal amount) {
+        if (amount.signum() <= 0 || amount.compareTo(MAX_AMOUNT) > 0) {
+            throw new RuntimeException("Amount must be between 0.01 and 1,000,000,000.00");
+        }
+        if (amount.stripTrailingZeros().scale() > 2) {
+            throw new RuntimeException("Amount must be in whole cents");
+        }
+        return amount.setScale(2, RoundingMode.UNNECESSARY);
     }
 
     /**

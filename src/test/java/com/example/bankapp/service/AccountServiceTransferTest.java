@@ -66,6 +66,22 @@ class AccountServiceTransferTest extends MongoContainerTestBase {
     }
 
     @Test
+    void rejectsSubCentNonPositiveAndOversizedAmountsWithoutTouchingBalances() {
+        Account empty = accountService.registerAccount("carol", "pw");
+        for (String amount : List.of("0.004", "0", "-5", "1E+1000000000", "1000000000.01")) {
+            assertThatThrownBy(() -> accountService.withdraw(empty, new BigDecimal(amount)))
+                    .as(amount).hasMessageStartingWith("Amount must be");
+            assertThatThrownBy(() -> accountService.transferAmount(empty, "bob", new BigDecimal(amount)))
+                    .as(amount).hasMessageStartingWith("Amount must be");
+            assertThatThrownBy(() -> accountService.deposit(empty, new BigDecimal(amount)))
+                    .as(amount).hasMessageStartingWith("Amount must be");
+        }
+        assertThat(balanceOf("carol")).isEqualByComparingTo("0.00");
+        assertThat(balanceOf("bob")).isEqualByComparingTo("0.00");
+        assertThat(transactionRepository.findByAccountIdOrderByTimestampDesc(empty.getId())).isEmpty();
+    }
+
+    @Test
     void failureAfterDebitAndCreditRollsBackTheWholeTransfer() {
         doThrow(new RuntimeException("simulated crash while writing history"))
                 .when(transactionRepository)
