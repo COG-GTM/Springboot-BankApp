@@ -16,6 +16,7 @@ import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.util.List;
 import java.util.Map;
+import java.util.TimeZone;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -61,6 +62,22 @@ class InsightsServiceTest extends MongoContainerTestBase {
             assertThat(m.get("moneyOut")).isEqualTo(new BigDecimal("0.00"));
         });
         assertThat(topCounterparties(summary)).isEmpty();
+    }
+
+    @Test
+    void worksWhenTheJvmTimezoneIsAFixedOffset() {
+        accountService.deposit(alice, new BigDecimal("10.00"));
+        TimeZone original = TimeZone.getDefault();
+        try {
+            for (String id : List.of("GMT+05:30", "GMT", "UTC")) {
+                TimeZone.setDefault(TimeZone.getTimeZone(id));
+                Map<String, Object> summary = insightsService.summaryFor("alice");
+                assertThat(monthly(summary)).as(id).hasSize(6);
+                assertThat(totals(summary)).as(id).containsEntry("deposits", new BigDecimal("10.00"));
+            }
+        } finally {
+            TimeZone.setDefault(original);
+        }
     }
 
     @Test

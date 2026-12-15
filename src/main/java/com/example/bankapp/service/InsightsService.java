@@ -15,6 +15,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.YearMonth;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
@@ -48,7 +49,7 @@ public class InsightsService {
 
         Aggregation pipeline = Aggregation.newAggregation(
                 Aggregation.match(Criteria.where("accountId").is(account.getId())),
-                facetStage(since, zone.getId()));
+                facetStage(since, mongoTimezone(zone)));
         // $facet always yields exactly one document, even when the user has no transactions.
         Document facets = mongoTemplate.aggregate(pipeline, "transactions", Document.class).getUniqueMappedResult();
 
@@ -60,6 +61,14 @@ public class InsightsService {
         summary.put("monthly", monthly(facets.getList("monthly", Document.class), firstMonth));
         summary.put("topCounterparties", topCounterparties(facets.getList("topCounterparties", Document.class)));
         return summary;
+    }
+
+    /** MongoDB accepts Olson IDs and "+hh:mm" offsets, but not "Z" or "GMT+hh:mm". */
+    private static String mongoTimezone(ZoneId zone) {
+        if (zone.normalized() instanceof ZoneOffset offset) {
+            return offset.getTotalSeconds() == 0 ? "+00:00" : offset.getId();
+        }
+        return zone.getId();
     }
 
     private AggregationOperation facetStage(Date since, String timezone) {
