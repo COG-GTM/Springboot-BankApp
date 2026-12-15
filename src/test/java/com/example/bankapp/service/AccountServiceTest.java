@@ -80,17 +80,17 @@ class AccountServiceTest extends MongoIntegrationTest {
     }
 
     @Test
-    void depositAndWithdrawUpdateBalanceAndHistoryOldestFirst() throws InterruptedException {
+    void depositAndWithdrawUpdateBalanceAndHistoryNewestFirst() throws InterruptedException {
         accountService.deposit(alice, new BigDecimal("125"));
         Thread.sleep(5);
         accountService.withdraw(alice, new BigDecimal("75.5"));
 
         assertThat(balanceOf("alice")).isEqualTo("549.50");
         List<Transaction> history = accountService.getTransactionHistory(alice);
-        assertThat(history).extracting(Transaction::getType).containsExactly("Deposit", "Withdrawal");
+        assertThat(history).extracting(Transaction::getType).containsExactly("Withdrawal", "Deposit");
         assertThat(history).extracting(Transaction::getCategory)
-                .containsExactly(TransactionCategory.DEPOSIT, TransactionCategory.WITHDRAWAL);
-        assertThat(history.get(0).getAmount()).isEqualTo("125.00");
+                .containsExactly(TransactionCategory.WITHDRAWAL, TransactionCategory.DEPOSIT);
+        assertThat(history.get(1).getAmount()).isEqualTo("125.00");
     }
 
     @Test
