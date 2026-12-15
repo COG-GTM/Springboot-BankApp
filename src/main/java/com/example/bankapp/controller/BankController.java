@@ -105,10 +105,10 @@ public class BankController {
         return "redirect:/dashboard";
     }
 
-    /** Business errors are shown as-is; database/transaction failures get a generic message. */
+    /** Business errors are shown as-is; database/transaction failures (outcome may be unknown) get a generic message. */
     private static String userMessage(RuntimeException e) {
         if (e instanceof DataAccessException || e instanceof TransactionException) {
-            return "We couldn't complete that request. Please try again.";
+            return "We couldn't confirm that request. Check your transactions before trying again.";
         }
         return e.getMessage();
     }
