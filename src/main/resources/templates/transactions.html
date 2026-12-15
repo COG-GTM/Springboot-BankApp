@@ -116,11 +116,10 @@
             <tr th:each="transaction : ${transactions}">
                 <td th:text="${transaction.id}"></td>
                 <td th:text="${transaction.type}"></td>
-                <td th:text="${transaction.amount}"
-                    th:classappend="${transaction.type.contains('Transfer In') || transaction.type == 'Deposit'} ? 'text-success' : 'text-danger'">
-                    <span th:text="${transaction.type.contains('Transfer In') || transaction.type == 'Deposit'} ? '+$' + transaction.amount : '-$' + transaction.amount"></span>
-                </td>
-                <td th:text="${transaction.timestamp}"></td>
+                <td th:with="credit=${transaction.type.contains('Transfer In') || transaction.type == 'Deposit'}"
+                    th:classappend="${credit} ? 'text-success' : 'text-danger'"
+                    th:text="(${credit} ? '+$' : '-$') + ${#numbers.formatDecimal(transaction.amount, 1, 'COMMA', 2, 'POINT')}"></td>
+                <td th:text="${#temporals.format(transaction.timestamp, 'dd MMM yyyy, HH:mm')}"></td>
             </tr>
             </tbody>
         </table>

@@ -56,7 +56,7 @@ describe("Deposits and withdrawals", () => {
     cy.readBalance().should("eq", 625);
     cy.reload();
     cy.readBalance().should("eq", 625);
-    expectTransaction("Deposit", "125.00", "text-success");
+    expectTransaction("Deposit", "+$125.00", "text-success");
   });
 
   it("withdraws money, persists the decreased balance and adds one Withdrawal entry", () => {
@@ -67,7 +67,7 @@ describe("Deposits and withdrawals", () => {
     cy.readBalance().should("eq", 425);
     cy.reload();
     cy.readBalance().should("eq", 425);
-    expectTransaction("Withdrawal", "75.00", "text-danger");
+    expectTransaction("Withdrawal", "-$75.00", "text-danger");
   });
 
   it("rejects an insufficient-funds withdrawal without changing balance or history", () => {
