@@ -53,7 +53,7 @@ public class AccountService implements UserDetailsService {
     }
 
     public Account registerAccount(String username, String password) {
-        if (username.length() > MAX_USERNAME_LENGTH) {
+        if (username.codePointCount(0, username.length()) > MAX_USERNAME_LENGTH) {
             throw new RuntimeException("Username must be at most " + MAX_USERNAME_LENGTH + " characters");
         }
         if (accountRepository.findByUsername(username).isPresent()) {

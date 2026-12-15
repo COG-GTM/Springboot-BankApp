@@ -86,6 +86,8 @@ class AccountServiceTransferTest extends MongoContainerTestBase {
         assertThatThrownBy(() -> accountService.registerAccount("x".repeat(256), "pw"))
                 .hasMessageContaining("at most 255");
         assertThat(accountRepository.findByUsername("x".repeat(256))).isEmpty();
+        String emoji255 = "\uD83D\uDE00".repeat(255);
+        assertThat(accountService.registerAccount(emoji255, "pw").getUsername()).isEqualTo(emoji255);
     }
 
     @Test
