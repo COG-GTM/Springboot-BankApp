@@ -3,8 +3,10 @@ package com.example.bankapp.controller;
 import com.example.bankapp.model.Account;
 import com.example.bankapp.service.AccountService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Controller;
+import org.springframework.transaction.TransactionException;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -55,7 +57,7 @@ public class BankController {
         try {
             accountService.deposit(account, amount);
         } catch (RuntimeException e) {
-            model.addAttribute("error", e.getMessage());
+            model.addAttribute("error", userMessage(e));
             model.addAttribute("account", accountService.findAccountByUsername(username));
             return "dashboard";
         }
@@ -71,7 +73,7 @@ public class BankController {
         try {
             accountService.withdraw(account, amount);
         } catch (RuntimeException e) {
-            model.addAttribute("error", e.getMessage());
+            model.addAttribute("error", userMessage(e));
             model.addAttribute("account", accountService.findAccountByUsername(username));
             return "dashboard";
         }
@@ -95,12 +97,20 @@ public class BankController {
         try {
             accountService.transferAmount(fromAccount, toUsername, amount);
         } catch (RuntimeException e) {
-            model.addAttribute("error", e.getMessage());
+            model.addAttribute("error", userMessage(e));
             model.addAttribute("account", accountService.findAccountByUsername(username));
             return "dashboard";
         }
 
         return "redirect:/dashboard";
+    }
+
+    /** Business errors are shown as-is; database/transaction failures get a generic message. */
+    private static String userMessage(RuntimeException e) {
+        if (e instanceof DataAccessException || e instanceof TransactionException) {
+            return "We couldn't complete that request. Please try again.";
+        }
+        return e.getMessage();
     }
 
 }
