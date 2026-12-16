@@ -40,12 +40,15 @@ spec:
               set -euo pipefail
               ts="$(date -u +%Y%m%dT%H%M%SZ)"
               out="/backup/${MYSQL_DATABASE}-${ts}.sql.gz"
+              tmp="$(mktemp "/backup/.${MYSQL_DATABASE}-${ts}.partial.XXXXXX")"
+              trap 'rm -f "${tmp}"' EXIT
               MYSQL_PWD="$(cat /etc/mysql-secret/MYSQL_ROOT_PASSWORD)" mysqldump \
                 --host=mysql-svc.bankapp-namespace.svc.cluster.local --port=3306 \
                 --user="${MYSQL_USER}" --single-transaction --routines --triggers \
-                --databases "${MYSQL_DATABASE}" | gzip > "${out}.partial"
-              mv "${out}.partial" "${out}"
-              find /backup -name "${MYSQL_DATABASE}-*.sql.gz" -mtime +"${RETENTION_DAYS}" -delete
+                --databases "${MYSQL_DATABASE}" | gzip > "${tmp}"
+              mv "${tmp}" "${out}"
+              find /backup -name "${MYSQL_DATABASE}-*.sql.gz" -mmin +"$((RETENTION_DAYS * 1440))" -delete
+              find /backup -name ".${MYSQL_DATABASE}-*.partial.*" -mmin +1440 -delete
               echo "Backup written: ${out}"
             env:
             - name: MYSQL_DATABASE
