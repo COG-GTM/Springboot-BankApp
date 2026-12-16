@@ -101,6 +101,10 @@ public class AccountService implements UserDetailsService {
     }
 
     public void transferAmount(Account fromAccount, String toUsername, BigDecimal amount) {
+        if (toUsername != null && toUsername.trim().equalsIgnoreCase(fromAccount.getUsername())) {
+            throw new RuntimeException("You cannot transfer to your own account");
+        }
+
         if (fromAccount.getBalance().compareTo(amount) < 0) {
             throw new RuntimeException("Insufficient funds");
         }
