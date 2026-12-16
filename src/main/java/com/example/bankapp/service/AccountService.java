@@ -78,7 +78,7 @@ public class AccountService implements UserDetailsService {
     }
 
     public List<Transaction> getTransactionHistory(Account account) {
-        return transactionRepository.findByAccountId(account.getId());
+        return transactionRepository.findByAccountIdOrderByTimestampDescIdDesc(account.getId());
     }
 
     @Override
