@@ -243,3 +243,84 @@ kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/late
 ```
 ---
 
+
+## **9. Restore from Backup**
+
+`mysql-backup-cronjob.yaml` runs every night at 02:00 UTC and writes a gzipped `mysqldump` of the database named in `bankapp-config` (`MYSQL_DATABASE`) to the `mysql-backup-pvc` volume as `<database>-<UTC timestamp>.sql.gz`. Dumps older than 7 days are pruned. Credentials come from `mysql-secret`.
+
+### **Take a Backup Now**
+```bash
+kubectl -n bankapp-namespace create job mysql-backup-manual-$(date +%s) --from=cronjob/mysql-backup
+kubectl -n bankapp-namespace get jobs -l app=mysql-backup
+kubectl -n bankapp-namespace logs job/<job-name>   # prints "Backup written: /backup/<file>"
+```
+
+### **Restore a Dump**
+1. Stop writes to the database:
+   ```bash
+   kubectl -n bankapp-namespace scale deploy/bankapp-deploy --replicas=0
+   ```
+2. Run the restore Job. It lists the available dumps and restores the newest one; to restore a specific dump, replace `latest` with its file name:
+   ```bash
+   cat <<'EOF' | kubectl apply -f -
+   apiVersion: batch/v1
+   kind: Job
+   metadata:
+     name: mysql-restore
+     namespace: bankapp-namespace
+   spec:
+     backoffLimit: 0
+     template:
+       spec:
+         restartPolicy: Never
+         securityContext:
+           runAsNonRoot: true
+           runAsUser: 10001
+           runAsGroup: 10001
+           fsGroup: 10001
+         containers:
+         - name: restore
+           image: mysql:8.0
+           command: ["/bin/bash", "-c"]
+           args:
+           - |
+             set -euo pipefail
+             ls -l /backup
+             f="${BACKUP_FILE}"
+             if [ "$f" = latest ]; then f="$(ls -1t /backup/*.sql.gz | head -n 1 | xargs basename)"; fi
+             echo "Restoring $f"
+             gunzip -c "/backup/$f" | MYSQL_PWD="$(cat /etc/mysql-secret/MYSQL_ROOT_PASSWORD)" \
+               mysql --host=mysql-svc --user="${MYSQL_USER}"
+           env:
+           - name: BACKUP_FILE
+             value: latest
+           - name: MYSQL_USER
+             valueFrom:
+               configMapKeyRef:
+                 name: bankapp-config
+                 key: SPRING_DATASOURCE_USERNAME
+           volumeMounts:
+           - name: backup
+             mountPath: /backup
+             readOnly: true
+           - name: mysql-secret
+             mountPath: /etc/mysql-secret
+             readOnly: true
+         volumes:
+         - name: backup
+           persistentVolumeClaim:
+             claimName: mysql-backup-pvc
+         - name: mysql-secret
+           secret:
+             secretName: mysql-secret
+   EOF
+   kubectl -n bankapp-namespace wait --for=condition=complete job/mysql-restore --timeout=600s
+   kubectl -n bankapp-namespace logs job/mysql-restore
+   ```
+3. Bring the application back and clean up:
+   ```bash
+   kubectl -n bankapp-namespace scale deploy/bankapp-deploy --replicas=2
+   kubectl -n bankapp-namespace delete job mysql-restore
+   ```
+
+The dump is taken with `--databases`, so restoring recreates the tables of that database and replaces their contents.

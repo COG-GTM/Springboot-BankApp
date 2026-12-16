@@ -1,0 +1,91 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: mysql-backup
+  namespace: bankapp-namespace
+  labels:
+    app: mysql-backup
+spec:
+  schedule: "0 2 * * *"
+  timeZone: "Etc/UTC"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 3600
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 3600
+      template:
+        metadata:
+          labels:
+            app: mysql-backup
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            runAsGroup: 10001
+            fsGroup: 10001
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+          - name: mysqldump
+            image: mysql:8.0@sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b
+            imagePullPolicy: Always
+            command: ["/bin/bash", "-c"]
+            args:
+            - |
+              set -euo pipefail
+              ts="$(date -u +%Y%m%dT%H%M%SZ)"
+              out="/backup/${MYSQL_DATABASE}-${ts}.sql.gz"
+              MYSQL_PWD="$(cat /etc/mysql-secret/MYSQL_ROOT_PASSWORD)" mysqldump \
+                --host=mysql-svc.bankapp-namespace.svc.cluster.local --port=3306 \
+                --user="${MYSQL_USER}" --single-transaction --routines --triggers \
+                --databases "${MYSQL_DATABASE}" | gzip > "${out}.partial"
+              mv "${out}.partial" "${out}"
+              find /backup -name "${MYSQL_DATABASE}-*.sql.gz" -mtime +"${RETENTION_DAYS}" -delete
+              echo "Backup written: ${out}"
+            env:
+            - name: MYSQL_DATABASE
+              valueFrom:
+                configMapKeyRef:
+                  name: bankapp-config
+                  key: MYSQL_DATABASE
+            - name: MYSQL_USER
+              valueFrom:
+                configMapKeyRef:
+                  name: bankapp-config
+                  key: SPRING_DATASOURCE_USERNAME
+            - name: RETENTION_DAYS
+              value: "7"
+            resources:
+              requests:
+                cpu: 100m
+                memory: 128Mi
+              limits:
+                cpu: 500m
+                memory: 512Mi
+            securityContext:
+              allowPrivilegeEscalation: false
+              readOnlyRootFilesystem: true
+              capabilities:
+                drop: ["ALL"]
+            volumeMounts:
+            - name: backup
+              mountPath: /backup
+            - name: mysql-secret
+              mountPath: /etc/mysql-secret
+              readOnly: true
+          volumes:
+          - name: backup
+            persistentVolumeClaim:
+              claimName: mysql-backup-pvc
+          - name: mysql-secret
+            secret:
+              secretName: mysql-secret
+              defaultMode: 0400
+              items:
+              - key: MYSQL_ROOT_PASSWORD
+                path: MYSQL_ROOT_PASSWORD
