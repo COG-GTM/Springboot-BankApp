@@ -27,6 +27,8 @@ import static org.mockito.Mockito.when;
 @ExtendWith(MockitoExtension.class)
 class AccountServiceTransferLoggingTest {
 
+    private static final BigDecimal TEN = new BigDecimal("10.00");
+
     @Mock
     private AccountRepository accountRepository;
 
@@ -64,8 +66,10 @@ class AccountServiceTransferLoggingTest {
 
     @Test
     void insufficientFundsLogsOneLineAndKeepsCustomerError() {
+        BigDecimal amount = new BigDecimal("500.00");
+
         RuntimeException ex = assertThrows(RuntimeException.class,
-                () -> accountService.transferAmount(alice, "bob", new BigDecimal("500.00")));
+                () -> accountService.transferAmount(alice, "bob", amount));
 
         assertEquals("Insufficient funds", ex.getMessage());
         assertSingleInfoLine("Transfer attempt: sender=alice recipient=bob amount=500.00 outcome=INSUFFICIENT_FUNDS");
@@ -76,7 +80,7 @@ class AccountServiceTransferLoggingTest {
         when(accountRepository.findByUsername(" Nobody ")).thenReturn(Optional.empty());
 
         RuntimeException ex = assertThrows(RuntimeException.class,
-                () -> accountService.transferAmount(alice, " Nobody ", new BigDecimal("10.00")));
+                () -> accountService.transferAmount(alice, " Nobody ", TEN));
 
         assertEquals("Recipient account not found", ex.getMessage());
         assertSingleInfoLine("Transfer attempt: sender=alice recipient= Nobody  amount=10.00 outcome=RECIPIENT_NOT_FOUND");
@@ -88,7 +92,7 @@ class AccountServiceTransferLoggingTest {
         when(accountRepository.findByUsername(forged)).thenReturn(Optional.empty());
 
         assertThrows(RuntimeException.class,
-                () -> accountService.transferAmount(alice, forged, new BigDecimal("10.00")));
+                () -> accountService.transferAmount(alice, forged, TEN));
 
         assertSingleInfoLine("Transfer attempt: sender=alice recipient=bob_Transfer attempt: sender=eve_ amount=10.00 outcome=RECIPIENT_NOT_FOUND");
     }
