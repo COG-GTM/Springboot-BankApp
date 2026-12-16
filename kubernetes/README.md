@@ -325,7 +325,7 @@ kubectl -n bankapp-namespace logs job/<job-name>   # prints "Backup written: /ba
    kubectl -n bankapp-namespace wait --for=condition=complete job/mysql-restore --timeout=600s
    kubectl -n bankapp-namespace logs job/mysql-restore
    ```
-3. Only after the wait above prints `condition met`, bring the application back, resume the nightly backup and clean up. If the Job failed or timed out, keep the application stopped, check the logs and retry step 2:
+3. Only after the wait above prints `condition met`, bring the application back, resume the nightly backup and clean up. If the Job failed or timed out, keep the application stopped, check the logs and retry step 2. If you are restoring after a bad release, first roll `bankapp-deploy` back to the last good image (revert the image tag in Git and let ArgoCD sync): the app runs with `spring.jpa.hibernate.ddl-auto=update`, so the bad release's image would recreate the tables it added:
    ```bash
    kubectl -n bankapp-namespace scale deploy/bankapp-deploy --replicas=2
    kubectl -n bankapp-namespace patch cronjob mysql-backup -p '{"spec":{"suspend":false}}'
