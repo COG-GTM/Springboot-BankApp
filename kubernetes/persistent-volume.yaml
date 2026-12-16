@@ -11,6 +11,9 @@ spec:
     - ReadWriteOnce
   persistentVolumeReclaimPolicy: Retain  # Keeps the PV after the PVC is deleted
   storageClassName: standard  # Make sure this matches your cluster's default storage class
+  claimRef:
+    namespace: bankapp-namespace
+    name: mysql-pvc
   hostPath:
     path: /mnt/data/mysql
     type: DirectoryOrCreate
