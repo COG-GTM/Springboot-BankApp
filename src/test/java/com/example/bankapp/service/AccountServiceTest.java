@@ -14,7 +14,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.math.BigDecimal;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -53,25 +55,26 @@ class AccountServiceTest {
     @Test
     void transferAmountMovesFundsAndRecordsBothTransactions() {
         when(accountRepository.findByUsername("bob")).thenReturn(Optional.of(recipient));
+        Map<String, BigDecimal> balancesAtSave = recordBalancesAtSave();
 
         accountService.transferAmount(sender, "bob", new BigDecimal("30.00"));
 
         assertThat(sender.getBalance()).isEqualByComparingTo("70.00");
         assertThat(recipient.getBalance()).isEqualByComparingTo("80.00");
-        verify(accountRepository).save(sender);
-        verify(accountRepository).save(recipient);
+        assertThat(balancesAtSave.get("alice")).isEqualByComparingTo("70.00");
+        assertThat(balancesAtSave.get("bob")).isEqualByComparingTo("80.00");
 
         ArgumentCaptor<Transaction> captor = ArgumentCaptor.forClass(Transaction.class);
         verify(transactionRepository, times(2)).save(captor.capture());
         List<Transaction> saved = captor.getAllValues();
 
-        Transaction debit = saved.get(0);
+        Transaction debit = saved.stream().filter(t -> t.getAccount() == sender).findFirst().orElseThrow();
         assertThat(debit.getType()).isEqualTo("Transfer Out to bob");
         assertThat(debit.getAmount()).isEqualByComparingTo("30.00");
         assertThat(debit.getAccount()).isSameAs(sender);
         assertThat(debit.getTimestamp()).isNotNull();
 
-        Transaction credit = saved.get(1);
+        Transaction credit = saved.stream().filter(t -> t.getAccount() == recipient).findFirst().orElseThrow();
         assertThat(credit.getType()).isEqualTo("Transfer In from alice");
         assertThat(credit.getAmount()).isEqualByComparingTo("30.00");
         assertThat(credit.getAccount()).isSameAs(recipient);
@@ -81,13 +84,14 @@ class AccountServiceTest {
     @Test
     void transferAmountOfFullBalanceSucceedsAndLeavesZero() {
         when(accountRepository.findByUsername("bob")).thenReturn(Optional.of(recipient));
+        Map<String, BigDecimal> balancesAtSave = recordBalancesAtSave();
 
         accountService.transferAmount(sender, "bob", new BigDecimal("100.00"));
 
         assertThat(sender.getBalance()).isEqualByComparingTo(BigDecimal.ZERO);
         assertThat(recipient.getBalance()).isEqualByComparingTo("150.00");
-        verify(accountRepository).save(sender);
-        verify(accountRepository).save(recipient);
+        assertThat(balancesAtSave.get("alice")).isEqualByComparingTo(BigDecimal.ZERO);
+        assertThat(balancesAtSave.get("bob")).isEqualByComparingTo("150.00");
         verify(transactionRepository, times(2)).save(any(Transaction.class));
     }
 
@@ -118,6 +122,16 @@ class AccountServiceTest {
         assertThat(sender.getBalance()).isEqualByComparingTo("100.00");
         verify(accountRepository, never()).save(any(Account.class));
         verify(transactionRepository, never()).save(any(Transaction.class));
+    }
+
+    private Map<String, BigDecimal> recordBalancesAtSave() {
+        Map<String, BigDecimal> balances = new HashMap<>();
+        when(accountRepository.save(any(Account.class))).thenAnswer(invocation -> {
+            Account saved = invocation.getArgument(0);
+            balances.put(saved.getUsername(), saved.getBalance());
+            return saved;
+        });
+        return balances;
     }
 
     private static Account account(Long id, String username, String balance) {
