@@ -293,7 +293,7 @@ kubectl -n bankapp-namespace logs job/<job-name>   # prints "Backup written: /ba
              case "$f" in "${MYSQL_DATABASE}"-*.sql.gz) ;; *) echo "$f is not a dump of ${MYSQL_DATABASE}" >&2; exit 1 ;; esac
              echo "Restoring $f"
              gunzip -c "/backup/$f" | MYSQL_PWD="$(cat /etc/mysql-secret/MYSQL_ROOT_PASSWORD)" \
-               mysql --host=mysql-svc --user="${MYSQL_USER}"
+               mysql --host=mysql-svc --user=root
            env:
            - name: BACKUP_FILE
              value: latest
@@ -302,11 +302,6 @@ kubectl -n bankapp-namespace logs job/<job-name>   # prints "Backup written: /ba
                configMapKeyRef:
                  name: bankapp-config
                  key: MYSQL_DATABASE
-           - name: MYSQL_USER
-             valueFrom:
-               configMapKeyRef:
-                 name: bankapp-config
-                 key: SPRING_DATASOURCE_USERNAME
            volumeMounts:
            - name: backup
              mountPath: /backup

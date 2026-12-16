@@ -47,7 +47,7 @@ spec:
               trap 'rm -f "${tmp}"' EXIT
               MYSQL_PWD="$(cat /etc/mysql-secret/MYSQL_ROOT_PASSWORD)" mysqldump \
                 --host=mysql-svc.bankapp-namespace.svc.cluster.local --port=3306 \
-                --user="${MYSQL_USER}" --single-transaction --routines --triggers --add-drop-database \
+                --user=root --single-transaction --routines --triggers --add-drop-database \
                 --databases "${MYSQL_DATABASE}" | gzip > "${tmp}"
               mv "${tmp}" "${out}"
               find /backup -name "${MYSQL_DATABASE}-*.sql.gz" -mmin +"$((RETENTION_DAYS * 1440))" -delete
@@ -59,11 +59,6 @@ spec:
                 configMapKeyRef:
                   name: bankapp-config
                   key: MYSQL_DATABASE
-            - name: MYSQL_USER
-              valueFrom:
-                configMapKeyRef:
-                  name: bankapp-config
-                  key: SPRING_DATASOURCE_USERNAME
             - name: RETENTION_DAYS
               value: "7"
             resources:
