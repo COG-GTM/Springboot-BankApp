@@ -36,6 +36,33 @@ eksctl create nodegroup --cluster=bankapp \
                      --ssh-public-key=k8s-in-one-shot
 ```
 
+### **Install the EBS CSI Driver and a Default StorageClass**
+The nightly backup's `mysql-backup-pvc` asks the cluster's default StorageClass for its volume, so the cluster needs the EBS CSI driver and a default StorageClass. Replace `<account-id>` with your AWS account ID:
+```bash
+eksctl create iamserviceaccount --cluster bankapp --region ap-south-1 \
+  --namespace kube-system --name ebs-csi-controller-sa \
+  --role-name AmazonEKS_EBS_CSI_DriverRole --role-only \
+  --attach-policy-arn arn:aws:iam::aws:policy/service-role/AmazonEBSCSIDriverPolicy \
+  --approve
+eksctl create addon --cluster bankapp --region ap-south-1 --name aws-ebs-csi-driver \
+  --service-account-role-arn arn:aws:iam::<account-id>:role/AmazonEKS_EBS_CSI_DriverRole
+cat <<'EOF' | kubectl apply -f -
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: gp3
+  annotations:
+    storageclass.kubernetes.io/is-default-class: "true"
+provisioner: ebs.csi.aws.com
+volumeBindingMode: WaitForFirstConsumer
+parameters:
+  type: gp3
+  encrypted: "true"
+EOF
+kubectl get storageclass   # gp3 must be the only class marked (default)
+```
+If another class (such as `gp2`) is also marked `(default)`, remove its mark with `kubectl annotate storageclass gp2 storageclass.kubernetes.io/is-default-class-`.
+
 ---
 
 ## **2. Deploy ArgoCD**
@@ -246,7 +273,7 @@ kubectl apply -f https://github.com/kubernetes-sigs/metrics-server/releases/late
 
 ## **9. Restore from Backup**
 
-`mysql-backup-cronjob.yaml` runs every night at 02:00 UTC and writes a gzipped `mysqldump` of the database named in `bankapp-config` (`MYSQL_DATABASE`) to the `mysql-backup-pvc` volume as `<database>-<UTC timestamp>.sql.gz`. Dumps older than 7 days are pruned. Credentials come from `mysql-secret`.
+`mysql-backup-cronjob.yaml` runs every night at 02:00 UTC and writes a gzipped `mysqldump` of the database named in `bankapp-config` (`MYSQL_DATABASE`) to the `mysql-backup-pvc` volume as `<database>-<UTC timestamp>.sql.gz`. Dumps older than 7 days are pruned. Credentials come from `mysql-secret`. The volume comes from the cluster's default StorageClass (step 1 sets one up on EKS), so the dumps survive losing a node.
 
 ### **Take a Backup Now**
 ```bash
