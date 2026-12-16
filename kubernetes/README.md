@@ -37,7 +37,7 @@ eksctl create nodegroup --cluster=bankapp \
 ```
 
 ### **Install the EBS CSI Driver and a Default StorageClass**
-The nightly backup's `mysql-backup-pvc` asks the cluster's default StorageClass for its volume, so the cluster needs the EBS CSI driver and a default StorageClass. Replace `<account-id>` with your AWS account ID:
+The nightly backup's `mysql-backup-pvc` asks the cluster's default StorageClass for its volume, so the cluster needs the EBS CSI driver and a default StorageClass. `reclaimPolicy: Retain` keeps the EBS volume, and the dumps on it, if the claim or namespace is deleted. Replace `<account-id>` with your AWS account ID:
 ```bash
 eksctl create iamserviceaccount --cluster bankapp --region ap-south-1 \
   --namespace kube-system --name ebs-csi-controller-sa \
@@ -54,6 +54,7 @@ metadata:
   annotations:
     storageclass.kubernetes.io/is-default-class: "true"
 provisioner: ebs.csi.aws.com
+reclaimPolicy: Retain
 volumeBindingMode: WaitForFirstConsumer
 parameters:
   type: gp3
