@@ -4,6 +4,8 @@ import com.example.bankapp.model.Account;
 import com.example.bankapp.model.Transaction;
 import com.example.bankapp.repository.AccountRepository;
 import com.example.bankapp.repository.TransactionRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -21,6 +23,9 @@ import java.util.List;
 
 @Service
 public class AccountService implements UserDetailsService {
+
+    private static final Logger log = LoggerFactory.getLogger(AccountService.class);
+    private static final String TRANSFER_ATTEMPT_LOG = "Transfer attempt: sender={} recipient={} amount={} outcome={}";
 
     @Autowired
     PasswordEncoder passwordEncoder;
@@ -101,12 +106,19 @@ public class AccountService implements UserDetailsService {
     }
 
     public void transferAmount(Account fromAccount, String toUsername, BigDecimal amount) {
+        String sender = fromAccount.getUsername();
+        String recipientAsEntered = toUsername == null ? null : toUsername.replaceAll("[\r\n]", "_");
+
         if (fromAccount.getBalance().compareTo(amount) < 0) {
+            log.info(TRANSFER_ATTEMPT_LOG, sender, recipientAsEntered, amount, "INSUFFICIENT_FUNDS");
             throw new RuntimeException("Insufficient funds");
         }
 
         Account toAccount = accountRepository.findByUsername(toUsername)
-                .orElseThrow(() -> new RuntimeException("Recipient account not found"));
+                .orElseThrow(() -> {
+                    log.info(TRANSFER_ATTEMPT_LOG, sender, recipientAsEntered, amount, "RECIPIENT_NOT_FOUND");
+                    return new RuntimeException("Recipient account not found");
+                });
 
         // Deduct from sender's account
         fromAccount.setBalance(fromAccount.getBalance().subtract(amount));
@@ -132,6 +144,8 @@ public class AccountService implements UserDetailsService {
                 toAccount
         );
         transactionRepository.save(creditTransaction);
+
+        log.info(TRANSFER_ATTEMPT_LOG, sender, recipientAsEntered, amount, "SUCCESS");
     }
 
 }
