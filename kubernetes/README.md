@@ -259,10 +259,11 @@ kubectl -n bankapp-namespace logs job/<job-name>   # prints "Backup written: /ba
 1. Stop writes to the database:
    ```bash
    kubectl -n bankapp-namespace scale deploy/bankapp-deploy --replicas=0
+   kubectl -n bankapp-namespace wait --for=delete pod -l app=bankapp-deploy --timeout=120s
    ```
 2. Run the restore Job. It lists the available dumps and restores the newest dump of the database named in `bankapp-config`; to restore a specific dump, replace `latest` with its file name. The first command removes a Job left by an earlier attempt, so the restore can be retried:
    ```bash
-   kubectl -n bankapp-namespace delete job mysql-restore --ignore-not-found
+   kubectl -n bankapp-namespace delete job mysql-restore --ignore-not-found --cascade=foreground
    cat <<'EOF' | kubectl apply -f -
    apiVersion: batch/v1
    kind: Job
@@ -281,7 +282,7 @@ kubectl -n bankapp-namespace logs job/<job-name>   # prints "Backup written: /ba
            fsGroup: 10001
          containers:
          - name: restore
-           image: mysql:8.0
+           image: mysql:8.0@sha256:7dcddc01f13bab2f15cde676d44d01f61fc9f99fe7785e86196dfc07d358ae2b
            command: ["/bin/bash", "-c"]
            args:
            - |
@@ -289,6 +290,7 @@ kubectl -n bankapp-namespace logs job/<job-name>   # prints "Backup written: /ba
              ls -l /backup
              f="${BACKUP_FILE}"
              if [ "$f" = latest ]; then f="$(ls -1t /backup/"${MYSQL_DATABASE}"-*.sql.gz | head -n 1 | xargs basename)"; fi
+             case "$f" in "${MYSQL_DATABASE}"-*.sql.gz) ;; *) echo "$f is not a dump of ${MYSQL_DATABASE}" >&2; exit 1 ;; esac
              echo "Restoring $f"
              gunzip -c "/backup/$f" | MYSQL_PWD="$(cat /etc/mysql-secret/MYSQL_ROOT_PASSWORD)" \
                mysql --host=mysql-svc --user="${MYSQL_USER}"
@@ -329,4 +331,4 @@ kubectl -n bankapp-namespace logs job/<job-name>   # prints "Backup written: /ba
    kubectl -n bankapp-namespace delete job mysql-restore
    ```
 
-The dump is taken with `--databases`, so restoring recreates the tables of that database and replaces their contents.
+The dump is taken with `--databases --add-drop-database`, so restoring drops and recreates that database: tables added after the backup are removed too.
