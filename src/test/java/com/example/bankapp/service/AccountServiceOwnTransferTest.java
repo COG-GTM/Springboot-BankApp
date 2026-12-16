@@ -126,6 +126,26 @@ class AccountServiceOwnTransferTest {
     }
 
     @Test
+    void transferRejectsFractionalCents() {
+        BigDecimal amount = new BigDecimal("0.005");
+
+        IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+                () -> accountService.transferBetweenOwnAccounts(owner, OwnTransferDirection.CHECKING_TO_SAVINGS, amount));
+
+        assertEquals("Amount can have at most two decimal places", e.getMessage());
+        verifyNoInteractions(accountRepository, savingsAccountRepository, transactionRepository);
+    }
+
+    @Test
+    void transferAcceptsWholeAmountsWithTrailingZeros() {
+        when(savingsAccountRepository.findByOwnerId(1L)).thenReturn(Optional.of(savings));
+
+        accountService.transferBetweenOwnAccounts(owner, OwnTransferDirection.CHECKING_TO_SAVINGS, new BigDecimal("10.000"));
+
+        assertEquals(0, new BigDecimal("90").compareTo(owner.getBalance()));
+    }
+
+    @Test
     void transferRequiresAnOpenSavingsAccount() {
         when(savingsAccountRepository.findByOwnerId(1L)).thenReturn(Optional.empty());
         BigDecimal amount = new BigDecimal("10.00");

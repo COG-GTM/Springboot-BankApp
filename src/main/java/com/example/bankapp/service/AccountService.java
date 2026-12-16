@@ -161,6 +161,9 @@ public class AccountService implements UserDetailsService {
         if (amount == null || amount.signum() <= 0) {
             throw new IllegalArgumentException("Amount must be greater than zero");
         }
+        if (amount.stripTrailingZeros().scale() > 2) {
+            throw new IllegalArgumentException("Amount can have at most two decimal places");
+        }
         SavingsAccount savings = findSavingsAccount(owner)
                 .orElseThrow(() -> new IllegalStateException("Open a Savings account first"));
 
