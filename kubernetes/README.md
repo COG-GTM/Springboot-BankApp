@@ -265,7 +265,7 @@ kubectl -n bankapp-namespace logs job/<job-name>   # prints "Backup written: /ba
      until [ "$(kubectl -n bankapp-namespace get jobs -l app=mysql-backup -o go-template="$unfinished_backups")" = "|" ]; do sleep 10; done &&
      echo "Ready to restore"
    ```
-2. Run the restore Job. It lists the available dumps and restores the newest dump of the database named in `bankapp-config`; to restore a specific dump, replace `latest` with its file name. The first command removes a Job left by an earlier attempt, so the restore can be retried:
+2. Run the restore Job. It lists the available dumps and restores the dump of the database named in `bankapp-config` with the newest timestamp in its file name (the time the backup started); to restore a specific dump, replace `latest` with its file name. The first command removes a Job left by an earlier attempt, so the restore can be retried:
    ```bash
    kubectl -n bankapp-namespace delete job mysql-restore --ignore-not-found --cascade=foreground
    cat <<'EOF' | kubectl apply -f -
@@ -293,7 +293,7 @@ kubectl -n bankapp-namespace logs job/<job-name>   # prints "Backup written: /ba
              set -euo pipefail
              ls -l /backup
              f="${BACKUP_FILE}"
-             if [ "$f" = latest ]; then f="$(ls -1t /backup/"${MYSQL_DATABASE}"-*.sql.gz | head -n 1 | xargs basename)"; fi
+             if [ "$f" = latest ]; then f="$(ls -1 /backup/"${MYSQL_DATABASE}"-*.sql.gz | tail -n 1 | xargs basename)"; fi
              case "$f" in "${MYSQL_DATABASE}"-*.sql.gz) ;; *) echo "$f is not a dump of ${MYSQL_DATABASE}" >&2; exit 1 ;; esac
              gunzip -c "/backup/$f" | tail -n 1 | grep -q '^-- Dump completed' || { echo "$f is incomplete or corrupt" >&2; exit 1; }
              echo "Restoring $f"
