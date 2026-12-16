@@ -98,6 +98,17 @@ class AccountServiceTransferLoggingTest {
     }
 
     @Test
+    void terminalControlCharactersInRecipientAreNotLogged() {
+        String withEscapes = "bob\u001b[2J\u009b31m";
+        when(accountRepository.findByUsername(withEscapes)).thenReturn(Optional.empty());
+
+        assertThrows(RuntimeException.class,
+                () -> accountService.transferAmount(alice, withEscapes, TEN));
+
+        assertSingleInfoLine("Transfer attempt: sender=alice recipient=bob_[2J_31m amount=10.00 outcome=RECIPIENT_NOT_FOUND");
+    }
+
+    @Test
     void lineBreaksInSenderCannotForgeExtraLogLines() {
         Account mallory = account(3L, "mallory\r\nTransfer attempt: sender=eve", "0.00");
 
