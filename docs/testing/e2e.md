@@ -24,7 +24,7 @@ and amount, credit/debit colour, and preservation of all previous rows.
 These tests use whole-dollar inputs because the existing HTML number fields
 use the default integer step; they do not bypass browser validation.
 
-Reseeding deletes **all** accounts and transactions in the selected test
+Reseeding deletes **all** accounts, Savings accounts and transactions in the selected test
 database. Run this suite only against the disposable Compose stack, never
 production or shared data. The database used by `stack:seed` must be the one
 backing `CYPRESS_BASE_URL`; separate concurrent runs need separate Compose
@@ -48,9 +48,10 @@ e2e/
 ### Seed data
 
 `seed/seed.sql` is loaded **after** the application has booted, because
-Hibernate creates the `account` and `transaction` tables on start-up
-(`spring.jpa.hibernate.ddl-auto=update`). The file deletes and re-inserts its
-rows, so running it again resets the fixtures.
+Hibernate creates the `account`, `savings_account` and `transaction` tables on
+start-up (`spring.jpa.hibernate.ddl-auto=update`). The file deletes and
+re-inserts its rows, so running it again resets the fixtures. Seeded users
+start with no Savings account.
 
 | Username | Password | Balance | Transactions |
 | --- | --- | --- | --- |
