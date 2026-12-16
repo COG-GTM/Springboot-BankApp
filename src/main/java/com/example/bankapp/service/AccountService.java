@@ -20,12 +20,14 @@ import java.time.LocalDateTime;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.regex.Pattern;
 
 @Service
 public class AccountService implements UserDetailsService {
 
     private static final Logger log = LoggerFactory.getLogger(AccountService.class);
     private static final String TRANSFER_ATTEMPT_LOG = "Transfer attempt: sender={} recipient={} amount={} outcome={}";
+    private static final Pattern LOG_LINE_BREAKS = Pattern.compile("[\r\n]");
 
     @Autowired
     PasswordEncoder passwordEncoder;
@@ -106,8 +108,8 @@ public class AccountService implements UserDetailsService {
     }
 
     public void transferAmount(Account fromAccount, String toUsername, BigDecimal amount) {
-        String sender = fromAccount.getUsername();
-        String recipientAsEntered = toUsername == null ? null : toUsername.replaceAll("[\r\n]", "_");
+        String sender = fromAccount.getUsername() == null ? null : LOG_LINE_BREAKS.matcher(fromAccount.getUsername()).replaceAll("_");
+        String recipientAsEntered = toUsername == null ? null : LOG_LINE_BREAKS.matcher(toUsername).replaceAll("_");
 
         if (fromAccount.getBalance().compareTo(amount) < 0) {
             log.info(TRANSFER_ATTEMPT_LOG, sender, recipientAsEntered, amount, "INSUFFICIENT_FUNDS");

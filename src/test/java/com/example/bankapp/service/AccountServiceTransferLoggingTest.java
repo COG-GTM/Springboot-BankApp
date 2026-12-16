@@ -97,6 +97,16 @@ class AccountServiceTransferLoggingTest {
         assertSingleInfoLine("Transfer attempt: sender=alice recipient=bob_Transfer attempt: sender=eve_ amount=10.00 outcome=RECIPIENT_NOT_FOUND");
     }
 
+    @Test
+    void lineBreaksInSenderCannotForgeExtraLogLines() {
+        Account mallory = account(3L, "mallory\r\nTransfer attempt: sender=eve", "0.00");
+
+        assertThrows(RuntimeException.class,
+                () -> accountService.transferAmount(mallory, "bob", TEN));
+
+        assertSingleInfoLine("Transfer attempt: sender=mallory__Transfer attempt: sender=eve recipient=bob amount=10.00 outcome=INSUFFICIENT_FUNDS");
+    }
+
     private void assertSingleInfoLine(String expected) {
         List<ILoggingEvent> events = appender.list;
         assertEquals(1, events.size());
