@@ -13,6 +13,9 @@ spec:
   successfulJobsHistoryLimit: 3
   failedJobsHistoryLimit: 1
   jobTemplate:
+    metadata:
+      labels:
+        app: mysql-backup
     spec:
       backoffLimit: 2
       activeDeadlineSeconds: 3600
