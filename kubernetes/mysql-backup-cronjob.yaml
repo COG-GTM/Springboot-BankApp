@@ -49,7 +49,8 @@ spec:
                 --host=mysql-svc.bankapp-namespace.svc.cluster.local --port=3306 \
                 --user=root --single-transaction --routines --triggers --add-drop-database \
                 --databases "${MYSQL_DATABASE}" | gzip > "${tmp}"
-              mv "${tmp}" "${out}"
+              mv -n "${tmp}" "${out}"
+              [ ! -e "${tmp}" ] || { echo "${out} already exists" >&2; exit 1; }
               find /backup -name "${MYSQL_DATABASE}-*.sql.gz" -mmin +"$((RETENTION_DAYS * 1440))" -delete
               find /backup -name ".${MYSQL_DATABASE}-*.partial.*" -mmin +1440 -delete
               echo "Backup written: ${out}"
