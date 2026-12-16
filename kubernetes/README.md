@@ -291,6 +291,7 @@ kubectl -n bankapp-namespace logs job/<job-name>   # prints "Backup written: /ba
              f="${BACKUP_FILE}"
              if [ "$f" = latest ]; then f="$(ls -1t /backup/"${MYSQL_DATABASE}"-*.sql.gz | head -n 1 | xargs basename)"; fi
              case "$f" in "${MYSQL_DATABASE}"-*.sql.gz) ;; *) echo "$f is not a dump of ${MYSQL_DATABASE}" >&2; exit 1 ;; esac
+             gunzip -c "/backup/$f" | tail -n 1 | grep -q '^-- Dump completed' || { echo "$f is incomplete or corrupt" >&2; exit 1; }
              echo "Restoring $f"
              gunzip -c "/backup/$f" | MYSQL_PWD="$(cat /etc/mysql-secret/MYSQL_ROOT_PASSWORD)" \
                mysql --host=mysql-svc --user=root
