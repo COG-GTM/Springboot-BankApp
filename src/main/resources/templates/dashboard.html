@@ -138,7 +138,7 @@
     <div class="account-details">
         <h4>Savings Account</h4>
         <div th:if="${savings != null}">
-            <p><strong>Account Number:</strong> <span th:text="${savings.id}"></span></p>
+            <p><strong>Account Number:</strong> <span th:text="|S-${savings.id}|"></span></p>
             <p><strong>Balance:</strong> <span th:text="'$' + ${savings.balance}"></span></p>
         </div>
         <form th:if="${savings == null}" method="post" action="/savings/open">
