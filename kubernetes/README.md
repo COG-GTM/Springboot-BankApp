@@ -256,12 +256,14 @@ kubectl -n bankapp-namespace logs job/<job-name>   # prints "Backup written: /ba
 ```
 
 ### **Restore a Dump**
-1. Stop writes to the database, pause the nightly backup and wait for any running backup to finish:
+1. Stop writes to the database, pause the nightly backup and wait until every backup Job has finished (a Job waiting to retry has no running pod but is not finished). Go to step 2 only after this prints `Ready to restore`; if it stops with an error, fix the cause and run it again:
    ```bash
-   kubectl -n bankapp-namespace scale deploy/bankapp-deploy --replicas=0
-   kubectl -n bankapp-namespace wait --for=delete pod -l app=bankapp-deploy --timeout=120s
-   kubectl -n bankapp-namespace patch cronjob mysql-backup -p '{"spec":{"suspend":true}}'
-   while kubectl -n bankapp-namespace get pods -l app=mysql-backup --field-selector=status.phase!=Succeeded,status.phase!=Failed -o name | grep -q .; do sleep 10; done
+   unfinished_backups='{{range .items}}{{$done := false}}{{range .status.conditions}}{{if and (or (eq .type "Complete") (eq .type "Failed")) (eq .status "True")}}{{$done = true}}{{end}}{{end}}{{if not $done}}{{.metadata.name}} {{end}}{{end}}|'
+   kubectl -n bankapp-namespace scale deploy/bankapp-deploy --replicas=0 &&
+     kubectl -n bankapp-namespace wait --for=delete pod -l app=bankapp-deploy --timeout=120s &&
+     kubectl -n bankapp-namespace patch cronjob mysql-backup -p '{"spec":{"suspend":true}}' &&
+     until [ "$(kubectl -n bankapp-namespace get jobs -l app=mysql-backup -o go-template="$unfinished_backups")" = "|" ]; do sleep 10; done &&
+     echo "Ready to restore"
    ```
 2. Run the restore Job. It lists the available dumps and restores the newest dump of the database named in `bankapp-config`; to restore a specific dump, replace `latest` with its file name. The first command removes a Job left by an earlier attempt, so the restore can be retried:
    ```bash
