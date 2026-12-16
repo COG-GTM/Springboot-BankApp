@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Comparator;
@@ -103,9 +104,9 @@ public class AccountService implements UserDetailsService {
      */
     public List<Transaction> getTransactionHistory(Account account, LocalDate from, LocalDate to) {
         LocalDateTime start = from.atStartOfDay();
-        LocalDateTime end = to.plusDays(1).atStartOfDay();
+        LocalDateTime end = to.atTime(LocalTime.MAX);
         return transactionRepository.findByAccountId(account.getId()).stream()
-                .filter(t -> !t.getTimestamp().isBefore(start) && t.getTimestamp().isBefore(end))
+                .filter(t -> !t.getTimestamp().isBefore(start) && !t.getTimestamp().isAfter(end))
                 .sorted(Comparator.comparing(Transaction::getTimestamp))
                 .collect(Collectors.toList());
     }

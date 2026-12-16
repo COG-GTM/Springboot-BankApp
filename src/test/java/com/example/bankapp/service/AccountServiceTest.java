@@ -117,4 +117,15 @@ class AccountServiceTest {
 
         assertEquals(0, alice.getBalance().compareTo(new BigDecimal("10.00")));
     }
+
+    @Test
+    void dateRangeHistoryAcceptsMaxEndDate() {
+        Account alice = account(1L, "alice", "0.00");
+        Transaction deposit = new Transaction(BigDecimal.ONE, "Deposit", LocalDateTime.of(2026, 3, 1, 9, 0), alice);
+        when(transactionRepository.findByAccountId(1L)).thenReturn(List.of(deposit));
+
+        List<Transaction> history = accountService.getTransactionHistory(alice, LocalDate.of(2026, 1, 1), LocalDate.MAX);
+
+        assertEquals(List.of(deposit), history);
+    }
 }
