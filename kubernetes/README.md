@@ -284,7 +284,7 @@ kubectl -n bankapp-namespace logs job/<job-name>   # prints "Backup written: /ba
 ```
 
 ### **Restore a Dump**
-1. Stop writes to the database, pause the nightly backup and wait until every backup Job has finished (a Job waiting to retry has no running pod but is not finished). Go to step 2 only after this prints `Ready to restore`; if it stops with an error, fix the cause and run it again:
+1. Stop writes to the database, pause the nightly backup and wait until every backup Job has finished (a Job waiting to retry has no running pod but is not finished). Go to step 2 only after this prints `Ready to restore`; if it stops with an error, fix the cause and run it again. Until step 3, don't take manual backups or run `argocd app sync bankapp`: both bypass the pause and could write to or read the database mid-restore:
    ```bash
    unfinished_backups='{{range .items}}{{$done := false}}{{range .status.conditions}}{{if and (or (eq .type "Complete") (eq .type "Failed")) (eq .status "True")}}{{$done = true}}{{end}}{{end}}{{if not $done}}{{.metadata.name}} {{end}}{{end}}|'
    kubectl -n bankapp-namespace scale deploy/bankapp-deploy --replicas=0 &&
