@@ -14,6 +14,7 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
 
 import java.math.BigDecimal;
 import java.util.Optional;
@@ -69,6 +70,17 @@ class AccountServiceOwnTransferTest {
 
         assertEquals("You already have a Savings account", e.getMessage());
         verify(savingsAccountRepository, never()).save(any());
+    }
+
+    @Test
+    void openSavingsAccountTranslatesConcurrentDuplicateIntoFriendlyError() {
+        when(savingsAccountRepository.findByOwnerId(1L)).thenReturn(Optional.empty());
+        when(savingsAccountRepository.save(any(SavingsAccount.class)))
+                .thenThrow(new DataIntegrityViolationException("Duplicate entry '1' for key 'savings_account.UK_owner'"));
+
+        IllegalStateException e = assertThrows(IllegalStateException.class, () -> accountService.openSavingsAccount(owner));
+
+        assertEquals("You already have a Savings account", e.getMessage());
     }
 
     @Test

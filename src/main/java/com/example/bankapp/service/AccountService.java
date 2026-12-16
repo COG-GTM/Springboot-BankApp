@@ -7,6 +7,7 @@ import com.example.bankapp.model.Transaction;
 import com.example.bankapp.repository.AccountRepository;
 import com.example.bankapp.repository.SavingsAccountRepository;
 import com.example.bankapp.repository.TransactionRepository;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -26,6 +27,8 @@ import java.util.Optional;
 
 @Service
 public class AccountService implements UserDetailsService {
+
+    private static final String SAVINGS_ALREADY_OPEN = "You already have a Savings account";
 
     private final PasswordEncoder passwordEncoder;
     private final AccountRepository accountRepository;
@@ -151,9 +154,13 @@ public class AccountService implements UserDetailsService {
 
     public SavingsAccount openSavingsAccount(Account owner) {
         if (findSavingsAccount(owner).isPresent()) {
-            throw new IllegalStateException("You already have a Savings account");
+            throw new IllegalStateException(SAVINGS_ALREADY_OPEN);
         }
-        return savingsAccountRepository.save(new SavingsAccount(owner));
+        try {
+            return savingsAccountRepository.save(new SavingsAccount(owner));
+        } catch (DataIntegrityViolationException e) {
+            throw new IllegalStateException(SAVINGS_ALREADY_OPEN, e);
+        }
     }
 
     @Transactional

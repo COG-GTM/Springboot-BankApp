@@ -100,7 +100,7 @@ public class BankController {
 
         try {
             accountService.openSavingsAccount(account);
-        } catch (RuntimeException e) {
+        } catch (IllegalArgumentException | IllegalStateException e) {
             return dashboardWithError(model, account, e.getMessage());
         }
 
@@ -114,7 +114,7 @@ public class BankController {
 
         try {
             accountService.transferBetweenOwnAccounts(account, direction, amount);
-        } catch (RuntimeException e) {
+        } catch (IllegalArgumentException | IllegalStateException e) {
             return dashboardWithError(model, account, e.getMessage());
         }
 
