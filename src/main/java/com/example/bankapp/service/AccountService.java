@@ -22,6 +22,8 @@ import java.util.List;
 @Service
 public class AccountService implements UserDetailsService {
 
+    private static final String SELF_TRANSFER_MESSAGE = "You cannot transfer to your own account";
+
     @Autowired
     PasswordEncoder passwordEncoder;
 
@@ -101,12 +103,20 @@ public class AccountService implements UserDetailsService {
     }
 
     public void transferAmount(Account fromAccount, String toUsername, BigDecimal amount) {
+        if (toUsername.trim().equalsIgnoreCase(fromAccount.getUsername())) {
+            throw new IllegalArgumentException(SELF_TRANSFER_MESSAGE);
+        }
+
         if (fromAccount.getBalance().compareTo(amount) < 0) {
             throw new RuntimeException("Insufficient funds");
         }
 
         Account toAccount = accountRepository.findByUsername(toUsername)
                 .orElseThrow(() -> new RuntimeException("Recipient account not found"));
+
+        if (toAccount.getId().equals(fromAccount.getId())) {
+            throw new IllegalArgumentException(SELF_TRANSFER_MESSAGE);
+        }
 
         // Deduct from sender's account
         fromAccount.setBalance(fromAccount.getBalance().subtract(amount));
