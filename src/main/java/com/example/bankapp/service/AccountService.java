@@ -1,10 +1,13 @@
 package com.example.bankapp.service;
 
 import com.example.bankapp.model.Account;
+import com.example.bankapp.model.OwnTransferDirection;
+import com.example.bankapp.model.SavingsAccount;
 import com.example.bankapp.model.Transaction;
 import com.example.bankapp.repository.AccountRepository;
+import com.example.bankapp.repository.SavingsAccountRepository;
 import com.example.bankapp.repository.TransactionRepository;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -12,24 +15,35 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class AccountService implements UserDetailsService {
 
-    @Autowired
-    PasswordEncoder passwordEncoder;
+    private static final String SAVINGS_ALREADY_OPEN = "You already have a Savings account";
 
-    @Autowired
-    private AccountRepository accountRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final AccountRepository accountRepository;
+    private final TransactionRepository transactionRepository;
+    private final SavingsAccountRepository savingsAccountRepository;
 
-    @Autowired
-    private TransactionRepository transactionRepository;
+    public AccountService(PasswordEncoder passwordEncoder,
+                          AccountRepository accountRepository,
+                          TransactionRepository transactionRepository,
+                          SavingsAccountRepository savingsAccountRepository) {
+        this.passwordEncoder = passwordEncoder;
+        this.accountRepository = accountRepository;
+        this.transactionRepository = transactionRepository;
+        this.savingsAccountRepository = savingsAccountRepository;
+    }
 
     public Account findAccountByUsername(String username) {
         return accountRepository.findByUsername(username).orElseThrow(() -> new RuntimeException("Account not found"));
@@ -132,6 +146,56 @@ public class AccountService implements UserDetailsService {
                 toAccount
         );
         transactionRepository.save(creditTransaction);
+    }
+
+    public Optional<SavingsAccount> findSavingsAccount(Account owner) {
+        return savingsAccountRepository.findByOwnerId(owner.getId());
+    }
+
+    public SavingsAccount openSavingsAccount(Account owner) {
+        if (findSavingsAccount(owner).isPresent()) {
+            throw new IllegalStateException(SAVINGS_ALREADY_OPEN);
+        }
+        try {
+            return savingsAccountRepository.save(new SavingsAccount(owner));
+        } catch (DataIntegrityViolationException e) {
+            throw new IllegalStateException(SAVINGS_ALREADY_OPEN, e);
+        }
+    }
+
+    @Transactional
+    public void transferBetweenOwnAccounts(Account owner, OwnTransferDirection direction, BigDecimal amount) {
+        if (amount == null || amount.signum() <= 0) {
+            throw new IllegalArgumentException("Amount must be greater than zero");
+        }
+        if (amount.stripTrailingZeros().scale() > 2) {
+            throw new IllegalArgumentException("Amount can have at most two decimal places");
+        }
+        SavingsAccount savings = findSavingsAccount(owner)
+                .orElseThrow(() -> new IllegalStateException("Open a Savings account first"));
+
+        boolean toSavings = direction == OwnTransferDirection.CHECKING_TO_SAVINGS;
+        BigDecimal sourceBalance = toSavings ? owner.getBalance() : savings.getBalance();
+        if (sourceBalance.compareTo(amount) < 0) {
+            throw new IllegalArgumentException("Insufficient funds");
+        }
+
+        if (toSavings) {
+            owner.setBalance(owner.getBalance().subtract(amount));
+            savings.setBalance(savings.getBalance().add(amount));
+        } else {
+            savings.setBalance(savings.getBalance().subtract(amount));
+            owner.setBalance(owner.getBalance().add(amount));
+        }
+        accountRepository.save(owner);
+        savingsAccountRepository.save(savings);
+
+        transactionRepository.save(new Transaction(
+                amount,
+                toSavings ? "Transfer Out to Savings" : "Transfer In from Savings",
+                LocalDateTime.now(ZoneId.systemDefault()),
+                owner
+        ));
     }
 
 }
