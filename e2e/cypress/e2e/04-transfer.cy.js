@@ -27,7 +27,7 @@ describe("Transfer", () => {
     cy.visit("/transactions");
     cy.get("tbody tr")
       .filter(`:contains("Transfer Out to ${recipient}")`)
-      .last()
+      .first()
       .find("td")
       .eq(2)
       .should("contain", `${amount}.00`)
