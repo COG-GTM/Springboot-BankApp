@@ -21,8 +21,9 @@ again after the spec, so each case starts with the same synthetic accounts,
 balances and transactions regardless of earlier transfers or spec runs.
 It checks persisted balances after a fresh page load, exact transaction type
 and amount, credit/debit colour, and preservation of all previous rows.
-These tests use whole-dollar inputs because the existing HTML number fields
-use the default integer step; they do not bypass browser validation.
+The amount fields accept cents (`min="0.01"`, `step="0.01"`). The suite exercises
+both whole-dollar inputs and a fractional deposit without bypassing browser
+validation, and confirms each reviewed movement before it is submitted.
 
 Reseeding deletes **all** accounts and transactions in the selected test
 database. Run this suite only against the disposable Compose stack, never

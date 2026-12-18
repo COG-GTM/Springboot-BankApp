@@ -71,6 +71,14 @@ describe("Deposits and withdrawals", () => {
     expectTransaction("Withdrawal", "75.00", "text-danger");
   });
 
+  it("accepts cents through the reviewed deposit form and persists the exact amount", () => {
+    submitAmount("Deposit", "#depositForm", 125.25);
+    cy.readBalance().should("eq", 625.25);
+    cy.reload();
+    cy.readBalance().should("eq", 625.25);
+    expectTransaction("Deposit", "125.25", "text-success");
+  });
+
   it("rejects an insufficient-funds withdrawal without changing balance or history", () => {
     submitAmount("Withdraw", "#withdrawForm", 501);
 
