@@ -43,12 +43,25 @@ class TomcatMultipartPartCountDosTest {
     }
 
     @Test
+    void unauthenticatedMultipartRequestWithFewPartsIsProcessed() throws Exception {
+        postMultipartRegistration("multipartcontrol", 0);
+
+        assertThat(accountRepository.findByUsername("multipartcontrol")).isPresent();
+    }
+
+    @Test
     void unauthenticatedMultipartRequestWithManyPartsIsNotProcessed() throws Exception {
+        postMultipartRegistration("multipartflood", PART_COUNT);
+
+        assertThat(accountRepository.findByUsername("multipartflood")).isEmpty();
+    }
+
+    private void postMultipartRegistration(String username, int extraParts) throws Exception {
         String boundary = "----cve202548988";
         StringBuilder body = new StringBuilder()
-                .append(part(boundary, "username", "multipartflood"))
+                .append(part(boundary, "username", username))
                 .append(part(boundary, "password", "Synthetic#123"));
-        for (int i = 0; i < PART_COUNT; i++) {
+        for (int i = 0; i < extraParts; i++) {
             body.append(part(boundary, "f" + i, "x"));
         }
         body.append("--").append(boundary).append("--\r\n");
@@ -58,8 +71,6 @@ class TomcatMultipartPartCountDosTest {
                 .POST(HttpRequest.BodyPublishers.ofString(body.toString(), StandardCharsets.UTF_8))
                 .build();
         HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.discarding());
-
-        assertThat(accountRepository.findByUsername("multipartflood")).isEmpty();
     }
 
     private static String part(String boundary, String name, String value) {
