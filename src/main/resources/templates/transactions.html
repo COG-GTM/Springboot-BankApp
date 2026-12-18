@@ -22,7 +22,7 @@
 <span class="workspace-label">SYNTHETIC DEMO · USD</span>
 </div>
 <div class="table-panel" role="region" aria-label="Scrollable transaction history" tabindex="0">
-<table aria-label="Transaction history">
+<table aria-label="Transaction history" th:unless="${#lists.isEmpty(transactions)}">
 <caption>Transaction History</caption>
 <thead>
 <tr>
@@ -44,11 +44,9 @@
 <td th:text="${#temporals.format(transaction.timestamp, 'dd MMM yyyy, HH:mm')}">
 </td>
 </tr>
-<tr th:if="${#lists.isEmpty(transactions)}">
-<td colspan="4" class="table-empty">No transactions yet. Your account activity will appear here.</td>
-</tr>
 </tbody>
 </table>
+<p th:if="${#lists.isEmpty(transactions)}" class="table-empty">No transactions yet. Your account activity will appear here.</p>
 </div>
 <a href="/dashboard" class="back-link">← Back to Dashboard</a>
 </main>

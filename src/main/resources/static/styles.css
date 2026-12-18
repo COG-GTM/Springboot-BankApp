@@ -113,6 +113,7 @@ nav .logout {
 }
 .auth-story {
     position:relative;
+    isolation:isolate;
     overflow:hidden;
     background:var(--navy);
     color:white;
@@ -121,6 +122,7 @@ nav .logout {
 .auth-story:after {
     content:"";
     position:absolute;
+    z-index:-1;
     width:460px;
     height:460px;
     right:-260px;
@@ -446,7 +448,9 @@ td {
 }
 .table-empty {
     text-align:center;
-    padding:40px
+    padding:40px;
+    margin:0;
+    white-space:normal
 }
 .back-link {
     display:inline-block;
