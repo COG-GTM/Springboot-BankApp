@@ -23,9 +23,9 @@ Cypress.Commands.add("login", (username, password) => {
   );
 });
 
-/** Read "Current Balance: $123.45" from the dashboard and yield 123.45. */
+/** Read the persisted numeric cash balance independently of display formatting. */
 Cypress.Commands.add("readBalance", () => {
-  cy.contains("h3", "Current Balance:")
-    .invoke("text")
+  cy.get("[data-balance]")
+    .invoke("attr", "data-value")
     .then((text) => Number(text.replace(/[^0-9.]/g, "")));
 });

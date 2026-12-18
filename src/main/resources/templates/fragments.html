@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<header th:fragment="header(active)" class="site-header">
+    <a href="#main" class="skip-link">Skip to main content</a>
+    <div class="utility">
+<span>BNY INSTITUTIONAL SERVICES</span>
+<span>United States · English</span>
+</div>
+    <div class="nav-shell">
+        <a class="brand" href="/dashboard" aria-label="BNY home">
+<img src="/images/bny-logo.svg" alt="BNY" width="112" height="24">
+</a>
+        <span class="brand-divider">
+</span>
+<span class="product-name">Institutional banking</span>
+        <nav aria-label="Main navigation" th:if="${active == 'dashboard' or active == 'transactions'}">
+            <a href="/dashboard" th:attr="aria-current=${active == 'dashboard' ? 'page' : null}">Dashboard</a>
+            <a href="/transactions" th:attr="aria-current=${active == 'transactions' ? 'page' : null}">Transactions</a>
+            <a href="/logout" class="logout">Logout <span aria-hidden="true">↗</span>
+</a>
+        </nav>
+        <span class="secure-label" th:unless="${active == 'dashboard' or active == 'transactions'}">Client access <span aria-hidden="true">↗</span>
+</span>
+    </div>
+</header>
+<footer th:fragment="footer" class="site-footer">
+<div>
+<strong>BNY</strong>
+<span>Consider everything.</span>
+</div>
+<p>Institutional banking demo · Synthetic accounts and activity only. No real funds.</p>
+<p>© BNY <span th:text="${#dates.year(#dates.createNow())}">2026</span> · Demonstration experience, not an official BNY service.</p>
+</footer>
+</body>
+</html>

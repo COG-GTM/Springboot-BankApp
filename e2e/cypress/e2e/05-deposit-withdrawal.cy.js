@@ -25,6 +25,7 @@ describe("Deposits and withdrawals", () => {
       cy.get('input[name="amount"]').type(String(amount));
       cy.get('button[type="submit"]').click();
     });
+    cy.get("#review-confirm").click();
   }
 
   function expectTransaction(type, amount, color) {
@@ -39,7 +40,7 @@ describe("Deposits and withdrawals", () => {
         const added = rows.filter((row) => !before.some((old) => old[0] === row[0]));
         expect(added).to.have.length(1);
         expect(added[0][1]).to.equal(type);
-        expect(added[0][2]).to.equal(amount);
+        expect(added[0][2]).to.equal((type === "Deposit" ? "+" : "−") + amount);
         expect(added[0][3]).not.to.equal("");
 
         const addedRow = [...$rows].find((row) => row.cells[0].innerText.trim() === added[0][0]);

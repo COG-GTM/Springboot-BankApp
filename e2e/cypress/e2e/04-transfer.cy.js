@@ -19,6 +19,7 @@ describe("Transfer", () => {
         cy.get('button[type="submit"]').click();
       });
 
+      cy.get("#review-confirm").click();
       cy.location("pathname").should("eq", "/dashboard");
       cy.get(".error").should("not.exist");
       cy.readBalance().should("eq", Number((before - amount).toFixed(2)));
@@ -45,6 +46,7 @@ describe("Transfer", () => {
         cy.get('button[type="submit"]').click();
       });
 
+      cy.get("#review-confirm").click();
       cy.get(".error").should("contain", "Insufficient funds");
       cy.readBalance().should("eq", before);
     });
@@ -58,6 +60,7 @@ describe("Transfer", () => {
       cy.get('input[name="amount"]').type("1");
       cy.get('button[type="submit"]').click();
     });
+    cy.get("#review-confirm").click();
     cy.get(".error").should("contain", "Recipient account not found");
   });
 });

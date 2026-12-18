@@ -1,131 +1,53 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
-    <title>Register - Wells Fargo</title>
-    <link href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css" rel="stylesheet">
-    <style>
-        body {
-            font-family: 'Times New Roman', Georgia, serif;
-            background-color: #F7F3E9;
-            color: #2E2A2B;
-            margin: 0;
-            padding: 0;
-            height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-        }
-
-        .navbar-custom {
-            background-color: #7A1216;
-            position: fixed;
-            top: 0;
-            width: 100%;
-            z-index: 1000;
-            border-bottom: 2px solid #B08D57;
-        }
-
-        .navbar-custom a {
-            color: #ffffff !important;
-        }
-
-        .navbar-custom .navbar-brand {
-            font-weight: bold;
-        }
-
-        .container {
-            max-width: 460px;
-            padding: 28px;
-            background-color: #FFFFFF;
-            border-radius: 0;
-            border: 1px solid #B08D57;
-            box-shadow: none;
-            position: relative;
-            text-align: left;
-        }
-
-        .container h2 {
-            color: #2E2A2B;
-            margin-bottom: 18px;
-        }
-
-        .form-group label {
-            color: #3A2F2F;
-            text-align: left;
-            display: block;
-        }
-
-        .form-group input {
-            border: 1px solid #B08D57;
-            background-color: #FFFFFF;
-            color: #2E2A2B;
-        }
-
-        .btn {
-            background-color: #D71921;
-            border: 1px solid #7A1216;
-            color: #FFFFFF;
-            transition: background-color 0.2s ease;
-        }
-
-        .btn:hover {
-            background-color: #B5151C;
-        }
-
-        .custom-link {
-            color: #7A1216;
-            text-decoration: none;
-            font-weight: bold;
-        }
-
-        .custom-link:hover {
-            text-decoration: underline;
-        }
-
-        .footer {
-            background-color: #7A1216;
-            color: #FFFFFF;
-            padding: 12px 0;
-            font-size: 13px;
-            position: fixed;
-            bottom: 0;
-            width: 100%;
-            text-align: center;
-            border-top: 2px solid #B08D57;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Register an account | BNY Institutional Banking</title>
+<link rel="stylesheet" href="/styles.css">
+<link rel="icon" href="/images/bny-logo.svg">
+<script src="/app.js" defer>
+</script>
 </head>
 <body>
-<nav class="navbar navbar-expand-lg navbar-custom">
-    <a class="navbar-brand d-flex align-items-center" href="#">
-        <img src="/images/wells-fargo-logo.png" alt="Wells Fargo" style="height:28px;margin-right:10px;">
-        Wells Fargo
-    </a>
-</nav>
-
-<div class="container">
-    <h2 class="text-left">Register a New Account</h2>
-    <form method="post" action="/register">
-        <div class="form-group">
-            <label>Username:</label>
-            <input type="text" class="form-control" name="username" required />
-        </div>
-        <div class="form-group">
-            <label>Password:</label>
-            <input type="password" class="form-control" name="password" required />
-        </div>
-        <button type="submit" class="btn btn-block">Register</button>
-    </form>
-    <p class="mt-3">Already have an account? <a href="/login" class="custom-link">Login here</a></p>
-
-    <div th:if="${error}" class="alert alert-danger mt-3 text-center">
-        User already present.
-    </div>
+<header th:replace="~{fragments :: header('register')}">
+</header>
+<main id="main" class="auth-layout">
+<section class="auth-story">
+<p class="eyebrow">Connected for what’s next</p>
+<h1>Your next chapter.<br>Our shared ambition.</h1>
+<hr class="story-rule">
+<p>Connect your institution to the people, insights and capabilities that help you do more.</p>
+<p class="story-foot">GLOBAL REACH. CONNECTED EXPERTISE.</p>
+</section>
+<section class="auth-panel" aria-labelledby="form-heading">
+<div class="auth-card">
+<p class="eyebrow">Welcome to BNY</p>
+<h2 id="form-heading">Register a New Account</h2>
+<p class="muted">Create a synthetic account to explore the BNY demo.</p>
+<div th:if="${error}" class="alert alert-danger" role="alert" tabindex="-1">User already present. Choose a different username or sign in.</div>
+<form method="post" action="/register">
+<p class="muted">
+<small>All fields are required.</small>
+</p>
+<div class="form-group">
+<label for="username">Username</label>
+<input id="username" name="username" autocomplete="username" required>
 </div>
-
-<footer class="footer">
-    <p>&copy; 2024 Wells Fargo Bank, N.A. All rights reserved. | <a href="#" class="custom-link">Privacy Policy</a> | <a href="#" class="custom-link">Terms of Service</a></p>
+<div class="form-group">
+<label for="password">Password</label>
+<input id="password" name="password" type="password" autocomplete="new-password" required>
+</div>
+<button type="submit" class="full">Register <span aria-hidden="true">→</span>
+</button>
+</form>
+<p class="auth-switch">Already have an account? <a href="/login">Login here</a>
+</p>
+<p class="demo-note">DEMONSTRATION ENVIRONMENT<br>Use your provisioned demo credentials. All accounts and transactions are synthetic. Registration does not establish a real BNY banking relationship.</p>
+</div>
+</section>
+</main>
+<footer th:replace="~{fragments :: footer}">
 </footer>
-
 </body>
 </html>
