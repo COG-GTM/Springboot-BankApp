@@ -5,10 +5,10 @@ describe("Transactions", () => {
 
   it("lists the seeded transactions for the signed-in account", () => {
     cy.visit("/transactions");
-    cy.contains("h2", "Transaction History").should("be.visible");
+    cy.contains("caption", "Transaction History").should("be.visible");
 
     cy.get("table thead th").then(($th) => {
-      const headers = [...$th].map((th) => th.innerText.trim());
+      const headers = [...$th].map((th) => th.textContent.trim());
       expect(headers).to.deep.equal(["ID", "Type", "Amount", "Date"]);
     });
 

@@ -15,14 +15,16 @@ and as the `E2E: Cypress smoke suite` stage of the `Jenkinsfile`.
 | `cypress/e2e/04-transfer.cy.js` | the Transfer Money form debits the balance shown on the dashboard and writes a `Transfer Out` row; insufficient funds and unknown recipient show the error text |
 | `cypress/e2e/05-deposit-withdrawal.cy.js` | deposit $125: $500 → $625 and exactly one `Deposit` entry; withdraw $75: $500 → $425 and exactly one `Withdrawal` entry; withdraw $501: `Insufficient funds`, unchanged $500 balance and identical history |
 
-The suite has 13 tests across 5 specs. The deposit/withdrawal spec runs
+The suite has 15 tests across 5 specs, including fractional-dollar deposits
+and cancellation without a balance or ledger change. The deposit/withdrawal spec runs
 `cy.exec("npm run stack:seed")` before **each** test (including retries), and
 again after the spec, so each case starts with the same synthetic accounts,
 balances and transactions regardless of earlier transfers or spec runs.
 It checks persisted balances after a fresh page load, exact transaction type
 and amount, credit/debit colour, and preservation of all previous rows.
-These tests use whole-dollar inputs because the existing HTML number fields
-use the default integer step; they do not bypass browser validation.
+The amount fields accept cents (`min="0.01"`, `step="0.01"`). The suite exercises
+both whole-dollar inputs and a fractional deposit without bypassing browser
+validation, and confirms each reviewed movement before it is submitted.
 
 Reseeding deletes **all** accounts and transactions in the selected test
 database. Run this suite only against the disposable Compose stack, never

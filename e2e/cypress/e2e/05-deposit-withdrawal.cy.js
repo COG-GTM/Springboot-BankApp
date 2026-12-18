@@ -25,6 +25,10 @@ describe("Deposits and withdrawals", () => {
       cy.get('input[name="amount"]').type(String(amount));
       cy.get('button[type="submit"]').click();
     });
+    const formatted = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(amount);
+    cy.get("#review-amount").should("have.text", formatted);
+    cy.get("#review-total").should("have.text", formatted);
+    cy.get("#review-confirm").click();
   }
 
   function expectTransaction(type, amount, color) {
@@ -39,7 +43,7 @@ describe("Deposits and withdrawals", () => {
         const added = rows.filter((row) => !before.some((old) => old[0] === row[0]));
         expect(added).to.have.length(1);
         expect(added[0][1]).to.equal(type);
-        expect(added[0][2]).to.equal(amount);
+        expect(added[0][2]).to.equal((type === "Deposit" ? "+" : "−") + amount);
         expect(added[0][3]).not.to.equal("");
 
         const addedRow = [...$rows].find((row) => row.cells[0].innerText.trim() === added[0][0]);
@@ -68,6 +72,32 @@ describe("Deposits and withdrawals", () => {
     cy.reload();
     cy.readBalance().should("eq", 425);
     expectTransaction("Withdrawal", "75.00", "text-danger");
+  });
+
+  it("accepts cents through the reviewed deposit form and persists the exact amount", () => {
+    submitAmount("Deposit", "#depositForm", 125.25);
+    cy.readBalance().should("eq", 625.25);
+    cy.reload();
+    cy.readBalance().should("eq", 625.25);
+    expectTransaction("Deposit", "125.25", "text-success");
+  });
+
+  it("cancels a reviewed deposit without changing the balance or history", () => {
+    cy.contains("button", "Deposit").click();
+    cy.get("#depositForm").within(() => {
+      cy.get('input[name="amount"]').type("25.25");
+      cy.get('button[type="submit"]').click();
+    });
+    cy.get("#review-amount").should("have.text", "$25.25");
+    cy.get("#review-cancel").click();
+    cy.get("#review").should("not.be.visible");
+    cy.readBalance().should("eq", 500);
+    cy.visit("/transactions");
+    cy.get("@transactionsBefore").then((before) => {
+      cy.get("tbody tr").should(($rows) => {
+        expect(transactionRows($rows)).to.deep.equal(before);
+      });
+    });
   });
 
   it("rejects an insufficient-funds withdrawal without changing balance or history", () => {

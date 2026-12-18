@@ -26,8 +26,8 @@ describe("Register", () => {
     cy.get('button[type="submit"]').click();
 
     cy.location("pathname").should("eq", "/dashboard");
-    cy.contains("h2", `Welcome, ${username}`).should("be.visible");
-    cy.contains("h3", "Current Balance: $0").should("be.visible");
+    cy.contains(`Welcome, ${username}`).should("be.visible");
+    cy.readBalance().should("eq", 0);
   });
 
   it("rejects a username that already exists", () => {
