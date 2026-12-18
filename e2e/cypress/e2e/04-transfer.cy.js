@@ -19,6 +19,9 @@ describe("Transfer", () => {
         cy.get('button[type="submit"]').click();
       });
 
+      cy.get("#review-to").should("have.text", recipient);
+      cy.get("#review-amount").should("have.text", "$125.00");
+      cy.get("#review-total").should("have.text", "$125.00");
       cy.get("#review-confirm").click();
       cy.location("pathname").should("eq", "/dashboard");
       cy.get(".error").should("not.exist");
