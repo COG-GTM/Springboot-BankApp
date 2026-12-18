@@ -38,11 +38,8 @@
 </td>
 <td th:text="${transaction.type}">
 </td>
-<td class="amount" th:classappend="${transaction.type.contains('Transfer In') || transaction.type == 'Deposit'} ? 'text-success' : 'text-danger'">
-<span th:text="${transaction.type.contains('Transfer In') || transaction.type == 'Deposit'} ? '+' : '−'">
-</span>
-<span th:text="${#numbers.formatDecimal(transaction.amount, 1, 'NONE', 2, 'POINT')}">
-</span>
+<td class="amount" th:classappend="${transaction.type.contains('Transfer In') || transaction.type == 'Deposit'} ? 'text-success' : 'text-danger'"
+    th:text="(${transaction.type.contains('Transfer In') || transaction.type == 'Deposit'} ? '+' : '−') + ${#numbers.formatDecimal(transaction.amount, 1, 'NONE', 2, 'POINT')}">
 </td>
 <td th:text="${#temporals.format(transaction.timestamp, 'dd MMM yyyy, HH:mm')}">
 </td>

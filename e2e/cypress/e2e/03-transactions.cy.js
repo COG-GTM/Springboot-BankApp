@@ -8,7 +8,7 @@ describe("Transactions", () => {
     cy.contains("caption", "Transaction History").should("be.visible");
 
     cy.get("table thead th").then(($th) => {
-      const headers = [...$th].map((th) => th.innerText.trim());
+      const headers = [...$th].map((th) => th.textContent.trim());
       expect(headers).to.deep.equal(["ID", "Type", "Amount", "Date"]);
     });
 

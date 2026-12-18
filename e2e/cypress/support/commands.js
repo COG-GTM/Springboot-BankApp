@@ -23,9 +23,9 @@ Cypress.Commands.add("login", (username, password) => {
   );
 });
 
-/** Read the persisted numeric cash balance independently of display formatting. */
+/** Read the balance the user sees, allowing currency and thousands separators. */
 Cypress.Commands.add("readBalance", () => {
   cy.get("[data-balance]")
-    .invoke("attr", "data-value")
+    .invoke("text")
     .then((text) => Number(text.replace(/[^0-9.]/g, "")));
 });
