@@ -27,6 +27,10 @@ document.querySelectorAll('[data-money-form]').forEach(form => {
 });
 if (review) {
   document.getElementById('review-cancel').addEventListener('click', () => review.close());
-  document.getElementById('review-confirm').addEventListener('click', () => pendingForm.submit());
+  document.getElementById('review-confirm').addEventListener('click', event => {
+    // Prevent repeated activation while the confirmed request is navigating.
+    event.currentTarget.disabled = true;
+    pendingForm.submit();
+  });
   review.addEventListener('close', () => submitter?.focus());
 }
