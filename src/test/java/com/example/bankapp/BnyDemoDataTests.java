@@ -23,6 +23,7 @@ class BnyDemoDataTests {
     @DynamicPropertySource
     static void properties(DynamicPropertyRegistry registry) {
         registry.add("bny.demo.password", () -> PASSWORD);
+        registry.add("bny.demo.reset", () -> false);
     }
     @Autowired BnyDemoData seed;
     @Autowired AccountRepository accounts;
